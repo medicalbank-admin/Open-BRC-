@@ -1,25 +1,40 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
+export const runtime = 'nodejs';
+
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+  }
+
   const body = await request.json().catch(() => null);
   const manuscriptId = body?.manuscriptId;
-  if (typeof manuscriptId !== 'string') return NextResponse.json({ error: 'Manuscript ID is required.' }, { status: 400 });
+  if (typeof manuscriptId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(manuscriptId)) {
+    return NextResponse.json({ error: 'A valid manuscript ID is required.' }, { status: 400 });
+  }
 
-  const { data: manuscript, error: readError } = await supabase.from('manuscripts').select('id,status,title,metadata').eq('id', manuscriptId).eq('corresponding_author_id', user.id).single();
-  if (readError || !manuscript || manuscript.status !== 'draft') return NextResponse.json({ error: 'Draft not found or already submitted.' }, { status: 404 });
+  // Submission, ownership checks, required-file checks, status transition and
+  // audit event are performed atomically inside one authenticated database RPC.
+  const { data, error } = await supabase.rpc('submit_manuscript_draft', {
+    p_manuscript_id: manuscriptId,
+  });
 
-  const { data: files, error: filesError } = await supabase.from('manuscript_files').select('id,file_role').eq('manuscript_id', manuscriptId).eq('uploaded_by', user.id);
-  if (filesError) return NextResponse.json({ error: filesError.message }, { status: 400 });
-  const roles = new Set((files || []).map(f => f.file_role));
-  if (!roles.has('manuscript') || !roles.has('cover_letter')) return NextResponse.json({ error: 'Upload the blinded main manuscript and cover letter before submitting.' }, { status: 422 });
+  if (error) {
+    console.error('Manuscript submission failed:', error.message, error.code);
+    const status = error.code === 'P0002' ? 404
+      : error.code === '23514' ? 422
+      : error.code === '28000' ? 401
+      : 400;
+    return NextResponse.json({ error: error.message }, { status });
+  }
 
-  const { data: updated, error } = await supabase.from('manuscripts').update({ status: 'submitted', submitted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', manuscriptId).eq('corresponding_author_id', user.id).eq('status', 'draft').select('id, manuscript_code, status, submitted_at').single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (!data || typeof data !== 'object' || !('id' in data)) {
+    console.error('Manuscript submission RPC returned an unexpected result:', data);
+    return NextResponse.json({ error: 'The submission could not be confirmed. Please refresh your submissions before trying again.' }, { status: 502 });
+  }
 
-  await supabase.from('submission_events').insert({ manuscript_id: manuscriptId, actor_id: user.id, event_type: 'manuscript_submitted', details: { title: manuscript.title } });
-  return NextResponse.json({ manuscript: updated });
+  return NextResponse.json({ manuscript: data });
 }
