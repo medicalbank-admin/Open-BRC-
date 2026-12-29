@@ -104,7 +104,7 @@ export function SignupForm() {
   const router = useRouter();
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [affiliation, setAffiliation] = useState('');
   const [password, setPassword] = useState(''); const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const passwordChecks = [
     { label: 'At least 8 characters', ok: password.length >= 8 },
     { label: 'One uppercase letter', ok: /[A-Z]/.test(password) },
@@ -121,6 +121,7 @@ export function SignupForm() {
     if (!email.trim() || !email.includes('@')) { setError('Enter a valid email address.'); return; }
     if (password.length < 8) { setError('Password must be at least 8 characters long.'); return; }
     if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
+    if (!acceptedPolicies) { setError('Please read and accept the OBRC Terms and Conditions, Privacy Policy, Research Ethics & Integrity Policy, and Deposit Licence before creating your account.'); return; }
     setBusy(true);
     try {
       const normalizedEmail = email.trim().toLowerCase(); const origin = window.location.origin;
@@ -147,6 +148,12 @@ export function SignupForm() {
         <ul className="mt-3 grid gap-x-4 gap-y-2 text-[11px] text-slate-500 sm:grid-cols-2">{passwordChecks.map(item => <li key={item.label} className={"flex items-center gap-2 " + (item.ok ? "font-medium text-emerald-700" : "")}><span className={"flex h-4 w-4 items-center justify-center rounded-full text-[10px] " + (item.ok ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500")}>{item.ok ? "✓" : "·"}</span>{item.label}</li>)}</ul>
       </div>
       <p className="text-[11px] leading-5 text-slate-500">For a stronger password, meet all five requirements. Your details will be used to create and maintain your researcher profile.</p>
+      <div className="rounded-2xl border border-[#dce4ea] bg-[#f8fafc] p-4">
+        <label htmlFor="accept-obrc-policies" className="flex cursor-pointer items-start gap-3 text-[12px] leading-5 text-slate-700">
+          <input id="accept-obrc-policies" type="checkbox" checked={acceptedPolicies} onChange={e => setAcceptedPolicies(e.target.checked)} required aria-required="true" className="mt-1 h-4 w-4 shrink-0 accent-[#173b56]" />
+          <span>I have read and agree to the OBRC <Link href="/terms" target="_blank" className="font-semibold text-[#315d78] underline underline-offset-2">Terms and Conditions</Link>, <Link href="/privacy" target="_blank" className="font-semibold text-[#315d78] underline underline-offset-2">Privacy Policy</Link>, <Link href="/ethics" target="_blank" className="font-semibold text-[#315d78] underline underline-offset-2">Research Ethics &amp; Integrity Policy</Link>, and <Link href="/licence" target="_blank" className="font-semibold text-[#315d78] underline underline-offset-2">Deposit Licence</Link>. I understand that these policies apply to my use of the platform and any research materials I submit.</span>
+        </label>
+      </div>
       <div className="pt-1"><SubmitButton busy={busy}>Create researcher account</SubmitButton></div>
     </form>
     <p className="mt-7 text-center text-sm text-slate-500">Already have an account? <Link href="/login" className="font-semibold text-[#315d78] hover:text-[#a47b3f]">Sign in</Link></p>
