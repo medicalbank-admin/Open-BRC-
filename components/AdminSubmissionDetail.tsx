@@ -272,7 +272,7 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
     }
   };
 
-  const handlePublish = (e: React.FormEvent) => {
+  const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     setPublishErr(null);
     if (submission.status !== 'Accepted') {
@@ -280,7 +280,7 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
       return;
     }
     try {
-      const result = editorialPublish(submission.submissionId, {
+      const result = await editorialPublish(submission.submissionId, {
         targetState,
         doi: pubDoi || undefined,
         journalName: targetState === 'journal_publication' ? journalName : undefined,
