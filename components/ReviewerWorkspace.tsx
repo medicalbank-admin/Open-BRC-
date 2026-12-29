@@ -104,7 +104,7 @@ export default function ReviewerWorkspace() {
   const updateDraft = (id: string, field: 'outcome' | 'author' | 'confidential', value: string) => {
     setDrafts(old => ({
       ...old,
-      [id]: { outcome: 'minor_revision', author: '', confidential: '', ...old[id], [field]: value },
+      [id]: { ...{ outcome: 'minor_revision', author: '', confidential: '' }, ...old[id], [field]: value },
     }));
   };
 
