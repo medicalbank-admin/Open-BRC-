@@ -13,7 +13,7 @@ drop policy if exists membership_applicant_update_draft on public.membership_app
 create policy membership_applicant_update_draft
 on public.membership_applications for update to authenticated
 using (applicant_id = auth.uid() and status = 'draft')
-with check (applicant_id = auth.uid() and status = 'draft');
+with check (applicant_id = auth.uid() and status in ('draft','pending'));
 
 create index if not exists idx_membership_applications_applicant
 on public.membership_applications(applicant_id, created_at desc);
