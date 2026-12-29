@@ -45,8 +45,8 @@ export async function POST(request: Request) {
   const { data: row, error: rowError } = await supabase.from('manuscript_files').insert({
     manuscript_id: manuscriptId, uploaded_by: user.id, object_path: objectPath,
     original_filename: file.name.slice(0, 255), mime_type: actualMime,
-    size_bytes: file.size, file_role: rule.role, sha256,
-  }).select('id, original_filename, mime_type, size_bytes, file_role, sha256, created_at').single();
+    size_bytes: file.size, file_role: rule.role, category, sha256,
+  }).select('id, original_filename, mime_type, size_bytes, file_role, category, sha256, created_at').single();
 
   if (rowError) {
     await supabase.storage.from('manuscript-files').remove([objectPath]);
