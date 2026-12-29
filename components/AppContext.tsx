@@ -197,7 +197,7 @@ interface AppContextValue {
   editorialPublish: (
     id: string,
     publicationData: PublishSubmissionData
-  ) => { submission: Submission; record: ObrcRecord };
+  ) => Promise<{ submission: Submission; record: ObrcRecord }>;
 
   // Community — Author operations
   saveMembershipApplication: (
@@ -617,15 +617,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const editorialPublish = useCallback(
-    (id: string, publicationData: PublishSubmissionData) => {
+    async (id: string, publicationData: PublishSubmissionData) => {
       const actor = requireStaff();
       const res = adminPublishSubmission(submissions, records, id, publicationData, actor);
-      setSubmissions(res.submissions);
-      saveSubmissionsToStorage(res.submissions);
-      setRecords(res.records);
-      saveRecordsToStorage(res.records);
-      appendAudit(res.auditEntry);
-      return { submission: res.submission, record: res.record };
+      if (!res.submission.backendId) {
+        throw new Error('This manuscript is not linked to a production database record. Refresh the staff queue and try again.');
+      }
+
+      const response = await fetch('/api/staff/manuscripts/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ manuscriptId: res.submission.backendId, record: res.record }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.success || !payload.obrcId) {
+        throw new Error(payload.error || 'The publication could not be saved to the production repository.');
+      }
+
+      const publishedRecord: ObrcRecord = { ...res.record, obrcId: payload.obrcId };
+      const publishedSubmission: Submission = {
+        ...res.submission,
+        publishedRecordId: payload.obrcId,
+        status: 'Published',
+      };
+      const nextSubmissions = submissions.map((item) =>
+        item.submissionId === publishedSubmission.submissionId ? publishedSubmission : item
+      );
+      const nextRecords = [publishedRecord, ...records.filter((item) => item.obrcId !== payload.obrcId)];
+      setSubmissions(nextSubmissions);
+      saveSubmissionsToStorage(nextSubmissions);
+      setRecords(nextRecords);
+      saveRecordsToStorage(nextRecords);
+      appendAudit({
+        ...res.auditEntry,
+        targetObrcId: payload.obrcId,
+        details: res.auditEntry.details.replace(res.record.obrcId, payload.obrcId),
+      });
+      return { submission: publishedSubmission, record: publishedRecord };
     },
     [submissions, records, requireStaff, appendAudit]
   );
