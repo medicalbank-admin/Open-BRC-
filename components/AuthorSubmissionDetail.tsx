@@ -19,7 +19,7 @@ const TIMELINE_STEPS: SubmissionStatus[] = [
 ];
 
 export function AuthorSubmissionDetail({ submissionId }: { submissionId: string }) {
-  const { submissions, user, hydrated, withdrawMySubmission, showNotice } = useApp();
+  const { submissions, user, hydrated, showNotice } = useApp();
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState('');
 
@@ -89,18 +89,9 @@ export function AuthorSubmissionDetail({ submissionId }: { submissionId: string 
     submission.status !== 'Rejected' &&
     submission.status !== 'Withdrawn';
 
-  const handleDownloadMock = (filename: string) => {
-    const blob = new Blob(
-      [`OBRC Private Submission File\nSubmission ID: ${submission.submissionId}\nFile: ${filename}\n`],
-      { type: 'text/plain;charset=utf-8' }
-    );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${filename}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showNotice(`Downloaded mock copy of ${filename}.`);
+  const handleSecureDownload = (fileId: string, filename: string) => {
+    window.location.assign(`/api/manuscripts/files/${encodeURIComponent(fileId)}/download`);
+    showNotice(`Preparing secure download for ${filename}…`);
   };
 
   return (
@@ -187,9 +178,26 @@ export function AuthorSubmissionDetail({ submissionId }: { submissionId: string 
             <button
               type="button"
               onClick={() => {
-                withdrawMySubmission(submission.submissionId, withdrawReason);
-                setWithdrawOpen(false);
-                showNotice(`Submission ${submission.submissionId} withdrawn.`);
+                void (async () => {
+                  if (!submission.backendId) {
+                    showNotice('This submission is not linked to a secure database record.');
+                    return;
+                  }
+                  try {
+                    const response = await fetch('/api/manuscripts/withdraw', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ manuscriptId: submission.backendId, reason: withdrawReason }),
+                    });
+                    const payload = await response.json();
+                    if (!response.ok) throw new Error(payload.error || 'Withdrawal failed.');
+                    setWithdrawOpen(false);
+                    showNotice(`Submission ${submission.submissionId} withdrawn.`);
+                    window.location.reload();
+                  } catch (error) {
+                    showNotice(error instanceof Error ? error.message : 'Withdrawal failed.');
+                  }
+                })();
               }}
               className="obrc-btn obrc-btn-danger obrc-btn-sm"
             >
@@ -358,7 +366,7 @@ export function AuthorSubmissionDetail({ submissionId }: { submissionId: string 
                     <td>
                       <button
                         type="button"
-                        onClick={() => handleDownloadMock(f.originalFilename)}
+                        onClick={() => handleSecureDownload(f.id, f.originalFilename)}
                         className="obrc-btn obrc-btn-sm"
                       >
                         <Download className="w-3 h-3" aria-hidden="true" />
