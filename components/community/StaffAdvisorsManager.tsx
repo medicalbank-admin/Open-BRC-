@@ -193,7 +193,9 @@ export function StaffAdvisorsManager() {
       published: form.published,
     };
 
-    if (!payload.photoUrl) { setFormError('A profile photograph is required.'); return; }\n    if (payload.bio.length < 100) { setFormError('Please enter a complete biography of at least 100 characters.'); return; }\n    if (payload.published) {
+    if (!payload.photoUrl) { setFormError('A profile photograph is required.'); return; }
+    if (payload.bio.length < 100) { setFormError('Please enter a complete biography of at least 100 characters.'); return; }
+    if (payload.published) {
       const err = validateAdvisorForPublish(payload);
       if (err) {
         setFormError(err);
