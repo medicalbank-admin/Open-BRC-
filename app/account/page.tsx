@@ -355,7 +355,7 @@ function AccountContent() {
                             {app.applicationId}
                           </Link>
                         </td>
-                        <td>{app.type === 'membership' ? 'Membership' : 'Ambassador'}</td>
+                        <td>Ambassador</td>
                         <td className="tabular-nums whitespace-nowrap">
                           {app.submittedAt || '—'}
                         </td>
