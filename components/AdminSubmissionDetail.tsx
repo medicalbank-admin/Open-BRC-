@@ -117,6 +117,32 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
   const [includePeerReviewSummary, setIncludePeerReviewSummary] = useState(true);
   const [publishErr, setPublishErr] = useState<string | null>(null);
   const [justPublishedId, setJustPublishedId] = useState<string | null>(null);
+  const [editingMetadata, setEditingMetadata] = useState(false);
+  const [metadataSaving, setMetadataSaving] = useState(false);
+  const [metadataErr, setMetadataErr] = useState<string | null>(null);
+  const [metadataTitle, setMetadataTitle] = useState('');
+  const [metadataRunningTitle, setMetadataRunningTitle] = useState('');
+  const [metadataAbstract, setMetadataAbstract] = useState('');
+  const [metadataKeywords, setMetadataKeywords] = useState('');
+  const [metadataAuthorName, setMetadataAuthorName] = useState('');
+  const [metadataAuthorEmail, setMetadataAuthorEmail] = useState('');
+  const [metadataAuthorAffiliations, setMetadataAuthorAffiliations] = useState('');
+  const [metadataCoAuthors, setMetadataCoAuthors] = useState('[]');
+  const [metadataReferences, setMetadataReferences] = useState('');
+  useEffect(() => {
+    if (!submission) return;
+    const author = submission.correspondingAuthor;
+    setMetadataTitle(submission.title || '');
+    setMetadataRunningTitle(submission.runningTitle || '');
+    setMetadataAbstract(submission.unstructuredAbstract || '');
+    setMetadataKeywords((submission.keywords || []).join('; '));
+    setMetadataAuthorName([author.givenName, author.familyName].filter(Boolean).join(' ').trim());
+    setMetadataAuthorEmail(author.email || '');
+    setMetadataAuthorAffiliations((author.affiliations || []).join('\\n'));
+    setMetadataCoAuthors(JSON.stringify(submission.coAuthors || [], null, 2));
+    setMetadataReferences(((submission as any).references || []).join('\\n'));
+  }, [submission]);
+
 
   if (!hydrated) {
     return (
@@ -272,6 +298,43 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
     }
   };
 
+
+  const handleSaveMetadata = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMetadataErr(null);
+    if (!submission.backendId) {
+      setMetadataErr('This submission is not connected to the production database.');
+      return;
+    }
+    setMetadataSaving(true);
+    try {
+      const response = await fetch('/api/staff/manuscripts/metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          manuscriptId: submission.backendId,
+          title: metadataTitle,
+          runningTitle: metadataRunningTitle,
+          abstract: metadataAbstract,
+          keywordsText: metadataKeywords,
+          correspondingAuthorName: metadataAuthorName,
+          correspondingAuthorEmail: metadataAuthorEmail,
+          correspondingAuthorAffiliations: metadataAuthorAffiliations,
+          coAuthorsJson: metadataCoAuthors,
+          referencesText: metadataReferences,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to save editorial metadata.');
+      showNotice('Editorial metadata saved and audit history recorded.');
+      window.location.reload();
+    } catch (err) {
+      setMetadataErr(err instanceof Error ? err.message : 'Unable to save editorial metadata.');
+    } finally {
+      setMetadataSaving(false);
+    }
+  };
+
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     setPublishErr(null);
@@ -407,6 +470,63 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT: Full Submission Package (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
+
+          {/* Persistent editorial metadata editor */}
+          <section className="border border-[#D7DBE0] bg-white p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[16px] font-bold text-[#1A1A1A]">Editorial Metadata Corrections</h2>
+                <p className="text-[12px] text-[#555555]">Changes are saved to the database and the previous submitted metadata is retained in the audit history.</p>
+              </div>
+              <button type="button" className="obrc-btn obrc-btn-sm" onClick={() => { setMetadataErr(null); setEditingMetadata(value => !value); }}>
+                {editingMetadata ? 'Close editor' : 'Edit submission details'}
+              </button>
+            </div>
+            {editingMetadata && (
+              <form onSubmit={handleSaveMetadata} className="space-y-3 text-[12px]">
+                <div>
+                  <label className="block font-bold mb-1">Manuscript title</label>
+                  <input required value={metadataTitle} onChange={e => setMetadataTitle(e.target.value)} className="obrc-input w-full" />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Running title</label>
+                  <input value={metadataRunningTitle} onChange={e => setMetadataRunningTitle(e.target.value)} className="obrc-input w-full" />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Abstract</label>
+                  <textarea rows={5} value={metadataAbstract} onChange={e => setMetadataAbstract(e.target.value)} className="obrc-input w-full" />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Keywords (separate with semicolons)</label>
+                  <input value={metadataKeywords} onChange={e => setMetadataKeywords(e.target.value)} className="obrc-input w-full" />
+                </div>
+                <div className="border-t border-[#D7DBE0] pt-3">
+                  <h3 className="font-bold mb-2">Corresponding author</h3>
+                  <label className="block font-bold mb-1">Full name</label>
+                  <input required value={metadataAuthorName} onChange={e => setMetadataAuthorName(e.target.value)} className="obrc-input w-full mb-2" placeholder="Given name and family name" />
+                  <label className="block font-bold mb-1">Email</label>
+                  <input type="email" value={metadataAuthorEmail} onChange={e => setMetadataAuthorEmail(e.target.value)} className="obrc-input w-full mb-2" />
+                  <label className="block font-bold mb-1">Affiliations (one per line)</label>
+                  <textarea rows={2} value={metadataAuthorAffiliations} onChange={e => setMetadataAuthorAffiliations(e.target.value)} className="obrc-input w-full" />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Co-authors (JSON; preserves author order, affiliations, ORCID and CRediT roles)</label>
+                  <textarea rows={8} value={metadataCoAuthors} onChange={e => setMetadataCoAuthors(e.target.value)} className="obrc-input w-full font-mono text-[11px]" />
+                  <p className="text-[#666666] mt-1">Each co-author object must include givenName and familyName. Keep the existing fields when changing names or order.</p>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">References / citations (one reference per line)</label>
+                  <textarea rows={8} value={metadataReferences} onChange={e => setMetadataReferences(e.target.value)} className="obrc-input w-full" placeholder="Paste the manuscript reference list here, one reference per line." />
+                </div>
+                {metadataErr && <p className="text-[#8B1E1E]">{metadataErr}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" disabled={metadataSaving} className="obrc-btn obrc-btn-primary">{metadataSaving ? 'Saving…' : 'Save editorial corrections'}</button>
+                  <button type="button" className="obrc-btn" onClick={() => setEditingMetadata(false)}>Cancel</button>
+                </div>
+              </form>
+            )}
+          </section>
+
           {/* Core Metadata */}
           <section>
             <h2 className="text-[18px] font-bold border-b border-[#D7DBE0] pb-1 mb-2.5">
