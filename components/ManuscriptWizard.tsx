@@ -711,6 +711,7 @@ function WizardInner({
             />
 
             <SubmissionFileUploader
+              manuscriptId={draft.backendId || ''}
               submissionId={draft.submissionId}
               category="title_page"
               files={draft.files}
@@ -718,6 +719,7 @@ function WizardInner({
             />
 
             <SubmissionFileUploader
+              manuscriptId={draft.backendId || ''}
               submissionId={draft.submissionId}
               category="figures_tables"
               files={draft.files}
@@ -725,6 +727,7 @@ function WizardInner({
             />
 
             <SubmissionFileUploader
+              manuscriptId={draft.backendId || ''}
               submissionId={draft.submissionId}
               category="supplementary"
               files={draft.files}
@@ -732,6 +735,7 @@ function WizardInner({
             />
 
             <SubmissionFileUploader
+              manuscriptId={draft.backendId || ''}
               submissionId={draft.submissionId}
               category="cover_letter"
               files={draft.files}
@@ -754,6 +758,7 @@ function WizardInner({
             />
 
             <SubmissionFileUploader
+              manuscriptId={draft.backendId || ''}
               submissionId={draft.submissionId}
               category="reporting_checklist"
               files={draft.files}
@@ -789,6 +794,7 @@ function WizardInner({
             />
 
             <SubmissionFileUploader
+              manuscriptId={draft.backendId || ''}
               submissionId={draft.submissionId}
               category="ethics_consent"
               files={draft.files}
