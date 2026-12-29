@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
 import {
   FILE_CATEGORY_META,
-  STAFF_EDITORS,
   SubmissionStatus,
 } from '@/lib/types';
 import { getSubmission } from '@/lib/submissions-api';
@@ -62,7 +61,20 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
 
   // Assign editor state
   const [selectedEditorId, setSelectedEditorId] = useState<string>('');
+  const [availableEditors, setAvailableEditors] = useState<Array<{ id: string; name: string; affiliation: string }>>([]);
   const [editorErr, setEditorErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/staff/manuscripts', { cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) throw new Error('Unable to load editor accounts.');
+        return response.json();
+      })
+      .then(payload => { if (active) setAvailableEditors(Array.isArray(payload.editors) ? payload.editors : []); })
+      .catch(error => { if (active) setEditorErr(error instanceof Error ? error.message : 'Unable to load editors.'); });
+    return () => { active = false; };
+  }, []);
 
   // Invite reviewer state
   const [revName, setRevName] = useState('');
@@ -143,16 +155,27 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
 
   const effectiveEditorId = selectedEditorId || submission.assignedEditorId || '';
 
-  const handleAssignEditor = (e: React.FormEvent) => {
+  const handleAssignEditor = async (e: React.FormEvent) => {
     e.preventDefault();
     setEditorErr(null);
     if (!effectiveEditorId) {
       setEditorErr('Select a handling editor.');
       return;
     }
+    if (!submission.backendId) {
+      setEditorErr('This record is not connected to a backend manuscript.');
+      return;
+    }
     try {
-      editorialAssignEditor(submission.submissionId, effectiveEditorId);
+      const response = await fetch('/api/staff/manuscripts/assign-editor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ manuscriptId: submission.backendId, editorId: effectiveEditorId }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to assign editor.');
       showNotice(`Handling editor assigned to ${submission.submissionId}.`);
+      window.location.reload();
     } catch (err) {
       setEditorErr(err instanceof Error ? err.message : 'Unable to assign editor.');
     }
@@ -795,9 +818,9 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
                   className="obrc-select w-full text-[13px]"
                 >
                   <option value="">Select handling editor…</option>
-                  {STAFF_EDITORS.map((ed) => (
+                  {availableEditors.map((ed) => (
                     <option key={ed.id} value={ed.id}>
-                      {ed.name} ({ed.role})
+                      {ed.name}{ed.affiliation ? ` — ${ed.affiliation}` : ''}
                     </option>
                   ))}
                 </select>
