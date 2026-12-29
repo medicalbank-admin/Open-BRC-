@@ -22,6 +22,10 @@ export async function GET() {
     .order('updated_at', { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   const ids = (rows || []).map(row => row.id);
+  const { data: publishedRows } = ids.length
+    ? await supabase.from('repository_records').select('manuscript_id, obrc_id').in('manuscript_id', ids)
+    : { data: [] as any[] };
+  const publishedMap = new Map((publishedRows || []).map(row => [row.manuscript_id, row.obrc_id]));
   const authorIds = [...new Set((rows || []).map(row => row.corresponding_author_id))];
   const [{ data: files }, { data: assignments }, { data: profiles }, { data: invitations }] = await Promise.all([
     ids.length ? supabase.from('manuscript_files').select('id, manuscript_id, original_filename, mime_type, size_bytes, file_role, category, sha256, created_at').in('manuscript_id', ids) : Promise.resolve({ data: [] as any[] }),
@@ -59,7 +63,7 @@ export async function GET() {
       reviewerAssignments: (invitations || []).filter(inv => inv.manuscript_id === row.id).map(inv => ({ id: inv.id, reviewerName: inv.reviewer_name, reviewerEmail: inv.reviewer_email, affiliation: inv.affiliation || '', dueDate: inv.due_at || '', status: inv.status === 'accepted' ? 'Accepted' : inv.status === 'declined' ? 'Declined' : inv.status === 'sent' ? 'Invitation Sent' : inv.status === 'pending_delivery' ? 'Pending Delivery' : 'Invited', assignedAt: inv.created_at.slice(0, 10) })),
       declarations: saved.declarations || { fundingStatement: '', conflictOfInterest: '', informedConsent: '', dataAvailabilityOption: 'on_request', dataAvailabilityStatement: '', priorPresentation: '', authorshipConfirmed: false },
       checklists: saved.checklists || { originalWork: false, notUnderConsideration: false, allAuthorsApproved: false, ethicsCompliance: false, reportingGuideline: '', finalSubmissionConfirmed: false },
-      status: STATUS[row.status] || 'Draft', revisionRounds: [], decisionLetters: [], editorialHistory: saved.editorialHistory || [],
+      status: STATUS[row.status] || 'Draft', publishedRecordId: publishedMap.get(row.id), revisionRounds: [], decisionLetters: [], editorialHistory: saved.editorialHistory || [],
       submittedAt: row.submitted_at ? row.submitted_at.slice(0, 10) : undefined, updatedAt: (row.updated_at || row.created_at).slice(0, 10),
     };
   });
