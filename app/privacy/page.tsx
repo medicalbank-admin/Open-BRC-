@@ -1,40 +1,24 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
-
-export const metadata: Metadata = {
-  title: 'Privacy Policy — OBRC',
-  description: 'How the Open BioMedical Research Circle handles account, submission, and repository information.',
-};
-
+export const metadata: Metadata = { title: 'Privacy Policy — OBRC', description: 'How OBRC handles account, submission, membership and repository information.' };
 export default function PrivacyPage() {
-  return (
-    <PolicyPageShell title="Privacy Policy" lastUpdated="2026-12-30">
-      <p>This Privacy Policy explains how the Open BioMedical Research Circle (OBRC) handles information when you use its website, create an account, contact the team, or submit research materials.</p>
-      <h2>Information we may collect</h2>
-      <ul>
-        <li><strong>Account information:</strong> name, email address, password authentication data, and optional institutional affiliation.</li>
-        <li><strong>Research and submission information:</strong> manuscript and protocol details, author names and affiliations, correspondence, declarations, and files you choose to submit.</li>
-        <li><strong>Contact and membership information:</strong> details you provide through contact forms or membership applications.</li>
-        <li><strong>Technical information:</strong> limited information processed by the hosting, authentication, and security services that operate the platform, such as session and request data.</li>
-      </ul>
-      <h2>How information is used</h2>
-      <p>Information is used to create and maintain accounts, authenticate users, receive and manage submissions, administer membership and editorial workflows, respond to enquiries, maintain repository records, protect platform security, and meet applicable legal or governance obligations.</p>
-      <h2>Storage and service providers</h2>
-      <p>OBRC uses managed infrastructure and service providers, including Supabase for authentication, database, and file-storage functions and Vercel for website hosting. Information may be processed by these providers to deliver the platform. Access is limited according to account permissions and operational needs.</p>
-      <h2>Public repository information</h2>
-      <p>When a manuscript, protocol, or other record is approved for public release, its record content and bibliographic metadata may be made publicly available. This may include author names, affiliations, title, abstract, identifiers, dates, and files intended for public access. Do not include confidential, sensitive, or personally identifying participant information in a public deposit. You are responsible for ensuring that you have the necessary permissions and approvals.</p>
-      <h2>Sharing and disclosure</h2>
-      <p>OBRC does not make account passwords publicly available. Information may be accessible to authorized OBRC personnel for platform administration and may be processed by service providers supporting the platform. Information may also be disclosed where required by law, to address security or research-integrity concerns, or to protect the rights and safety of users and others.</p>
-      <h2>Retention and security</h2>
-      <p>Information is retained for as long as reasonably necessary to operate accounts, manage submissions and repository records, maintain auditability, resolve disputes, and meet legal or governance requirements. OBRC uses access controls and the security features of its service providers, but no internet transmission or storage system can be guaranteed completely secure.</p>
-      <h2>Your choices and requests</h2>
-      <p>You may contact OBRC to request access to, correction of, or deletion of personal account information, subject to legal, security, record-integrity, and preservation requirements. Published scholarly records and audit records may not always be removable where preservation or integrity obligations apply.</p>
-      <h2>Children</h2>
-      <p>The platform is intended for people participating in academic and research activities. Do not create an account or submit personal information on behalf of a child without the appropriate legal authority and safeguards.</p>
-      <h2>Changes to this policy</h2>
-      <p>OBRC may update this policy as the platform and its practices evolve. The latest revision date is shown at the top of this page.</p>
-      <h2>Contact</h2>
-      <p>For privacy questions or requests, contact <a href="mailto:obrcofficial.info@gmail.com">obrcofficial.info@gmail.com</a>.</p>
-    </PolicyPageShell>
-  );
+ return <PolicyPageShell title="Privacy and Data Protection Policy" lastUpdated="2026-12-30">
+ <p><strong>Operator status:</strong> OBRC is an independent, unincorporated initiative. The initiative and its founder/operator administer the platform; OBRC is not a separate incorporated legal person. Before formal adoption, the operator's full legal name, service address and any required statutory particulars must be inserted following legal review.</p>
+ <h2>1. Scope and principles</h2><p>This policy covers information processed through the OBRC website, accounts, manuscript and protocol submissions, membership applications, contact forms, staff workflows and public repository. OBRC aims to collect only what is reasonably needed, explain its purposes, restrict access, maintain reasonable security and respect lawful requests.</p>
+ <h2>2. Information collected</h2><ul><li>Account data: name, email, authentication identifiers, profile and affiliation details.</li><li>Submission data: manuscript/protocol content, author names, affiliations, correspondence, declarations, references, metadata and uploaded files.</li><li>Membership data: application details, eligibility information, supporting documents and decisions.</li><li>Contact data: name, email, topic and message.</li><li>Operational data: session, access, security, error and audit information processed by platform services.</li></ul><p>Do not provide passwords, payment-card details, patient records or unrelated sensitive information in free-text fields.</p>
+ <h2>3. Purposes</h2><p>Information is used to create and secure accounts; administer submissions, editorial decisions and membership; communicate with users; publish records selected for release; respond to requests; maintain audit trails; investigate misconduct or security incidents; comply with lawful requests; and protect users and the platform.</p>
+ <h2>4. Legal grounds and consent</h2><p>Depending on context, processing may be necessary to provide a requested service, administer an application or submission, protect legitimate operational interests, comply with legal obligations, protect vital interests, or rely on a specific consent. Consent should be specific, informed, freely given and withdrawable for future optional processing. Withdrawal does not invalidate prior lawful processing or require deletion where another lawful ground or preservation duty applies.</p>
+ <h2>5. Research and sensitive personal information</h2><p>Do not submit identifiable health information, patient records, clinical images, genetic or biometric information, minors' data or other sensitive data unless a separately approved secure workflow exists and all required legal basis, ethics review, participant consent/waiver, minimisation and access safeguards are documented. Public repository uploads must be checked for hidden identifiers, metadata and accidental disclosures. OBRC may quarantine or remove material presenting a credible privacy or safety risk.</p>
+ <h2>6. Public records</h2><p>When a record is approved for public release, the public may see its title, abstract, authors, affiliations, dates, identifiers, declarations, version history and files selected for public access. Authors must not upload confidential information or assume that a later takedown will remove copies already downloaded, cached, indexed or redistributed.</p>
+ <h2>7. Providers and international processing</h2><p>OBRC currently uses Supabase for authentication, database and storage and Vercel for hosting. These providers process information under their own contractual and technical terms. Data may be processed outside Pakistan depending on service configuration. Provider changes or material changes in processing should be reflected in a revised notice. Users should consult provider privacy documentation for their independent processing.</p>
+ <h2>8. Sharing and disclosure</h2><p>Access may be given to authorised operators, editors and personnel on a need-to-know basis, service providers necessary to operate the platform, co-authors where needed for a shared submission, or competent authorities where disclosure is legally required or reasonably necessary to address serious safety, security or integrity concerns. OBRC does not sell personal information or use confidential submissions for unrelated marketing.</p>
+ <h2>9. Retention</h2><p>Account data is retained while the account is active and for a reasonable period needed for security, legal compliance and dispute handling. Submission records, editorial decisions, consent records and audit events may be retained longer to preserve scholarly provenance, prevent duplicate or fraudulent activity and maintain the integrity of the repository. Contact enquiries are retained only as long as reasonably needed to respond and document resolution. Exact schedules should be adopted as an internal retention register and may vary by record category.</p>
+ <h2>10. Security</h2><p>OBRC uses available access controls, authentication and managed hosting/storage security features. No system can be guaranteed completely secure. Users must use strong passwords, protect their email accounts, avoid sharing credentials and report suspected compromise promptly to obrcofficial.info@gmail.com.</p>
+ <h2>11. Your requests</h2><p>You may request access to, correction of or deletion of personal information by emailing <a href="mailto:obrcofficial.info@gmail.com">obrcofficial.info@gmail.com</a> with the account email, request details and reasonable verification. Requests are assessed in context. OBRC may retain records where necessary for legal compliance, security, fraud prevention, dispute resolution, authorship accountability or preservation of the scholarly record. Public scholarly records are not automatically deleted merely because an account is closed.</p>
+ <h2>12. Children</h2><p>The platform is intended for adults engaged in academic and research activity. A person under 18 must not register or submit personal information without verified legal authority and safeguards appropriate to the activity. OBRC may restrict or delete an account where lawful and necessary.</p>
+ <h2>13. Incident handling</h2><p>Suspected unauthorised access, loss, disclosure or alteration should be reported immediately. OBRC will assess the report, take reasonable containment steps, preserve relevant evidence and notify affected persons or authorities where required by applicable law.</p>
+ <h2>14. Legal position and updates</h2><p>This policy does not claim that a draft personal-data bill is enacted law. It is intended to operate consistently with applicable Pakistani law, including relevant electronic transactions and cybercrime provisions, and any other mandatory law applicable to a particular user or activity. The legal framework may change; this policy will be reviewed when material changes occur. Nothing here limits a right that cannot lawfully be limited.</p>
+ <h2>15. Contact and related policies</h2><p>Privacy requests: <a href="mailto:obrcofficial.info@gmail.com">obrcofficial.info@gmail.com</a>. See the <Link href="/policies">full governance framework</Link> and <Link href="/terms">Terms and Conditions</Link>.</p>
+ </PolicyPageShell>;
 }
