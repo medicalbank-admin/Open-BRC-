@@ -18,6 +18,7 @@ export async function GET() {
   const { data, error } = await auth.supabase
     .from('membership_applications')
     .select('id,applicant_id,statement,status,application_data,created_at,updated_at,reviewed_at,reviewed_by')
+    .neq('status', 'draft')
     .order('created_at', { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({
@@ -53,7 +54,7 @@ export async function PATCH(request: Request) {
     .from('membership_applications')
     .update(update)
     .eq('id', id)
-    .neq('status', 'draft')
+    .eq('status', 'pending')
     .select('id,status,updated_at,reviewed_at')
     .maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
