@@ -86,7 +86,17 @@ export async function PATCH(request: Request) {
     if (noteError) return NextResponse.json({ error: noteError.message }, { status: 400 });
   }
 
-  if (isNoteOnly) return NextResponse.json({ application: { id, status: current.status, updated_at: now } });
+  if (isNoteOnly) {
+    if (visibility === 'applicant') {
+      await auth.supabase.from('notifications').insert({
+        recipient_id: current.applicant_id,
+        title: 'OBRC membership application update',
+        message: 'OBRC staff added an update to your membership application.',
+        link: '/account?tab=applications',
+      });
+    }
+    return NextResponse.json({ application: { id, status: current.status, updated_at: now } });
+  }
 
   if (!isNoteOnly) {
     update.status = requestedStatus;
@@ -129,13 +139,6 @@ export async function PATCH(request: Request) {
       recipient_id: current.applicant_id,
       title,
       message,
-      link: '/account?tab=applications',
-    });
-  } else if (isNoteOnly && visibility === 'applicant') {
-    await auth.supabase.from('notifications').insert({
-      recipient_id: current.applicant_id,
-      title: 'OBRC membership application update',
-      message: 'OBRC staff added an update to your membership application.',
       link: '/account?tab=applications',
     });
   }
