@@ -5,6 +5,7 @@ import { AppProvider } from '@/components/AppContext';
 import { PublicChrome } from '@/components/PublicChrome';
 
 export const metadata: Metadata = {
+  icons: { icon: '/IMG_7220.jpeg', apple: '/IMG_7220.jpeg' },
   title: 'OBRC — Open BioMedical Research Circle',
   description:
     'OBRC is a repository platform for research manuscripts. It archives and displays manuscript records; it does not operate a journal and does not provide peer review.',
