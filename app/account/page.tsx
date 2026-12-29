@@ -14,7 +14,6 @@ function AccountContent() {
     records,
     membershipApplications,
     ambassadorApplications,
-    members,
     ambassadors,
     withdrawMyCommunityApplication,
     logout,
