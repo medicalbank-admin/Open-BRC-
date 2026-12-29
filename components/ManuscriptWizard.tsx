@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Check, Plus, Trash2, X } from 'lucide-react';
@@ -42,17 +42,47 @@ function WizardInner({
   const [highlightInput, setHighlightInput] = useState('');
   const [stepError, setStepError] = useState<string | null>(null);
   const [submittedRecord, setSubmittedRecord] = useState<Submission | null>(null);
+  const [backendReady, setBackendReady] = useState(Boolean(initialDraft.backendId));
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (draft.backendId) return;
+    let active = true;
+    (async () => {
+      try {
+        const response = await fetch('/api/manuscripts/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draft }) });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Could not create the secure manuscript draft.');
+        if (active) { setDraft((current) => ({ ...current, backendId: payload.manuscript.id })); setBackendReady(true); }
+      } catch (error) { if (active) showNotice(error instanceof Error ? error.message : 'Could not connect to secure manuscript storage.'); }
+    })();
+    return () => { active = false; };
+  }, [draft.backendId, draft.submissionId, user.id]);
 
   const checklist = useMemo(() => getSubmissionValidationChecklist(draft), [draft]);
   const allChecksPass = checklist.every((item) => item.complete);
   const totalWordCount = useMemo(() => getSubmissionWordCount(draft), [draft]);
 
-  const persistDraft = (next: Submission, toast = false) => {
+  const persistDraft = async (next: Submission, toast = false) => {
     setDraft(next);
     saveSubmissionDraft(next.submissionId, next);
-    if (toast) {
-      showNotice(`Draft ${next.submissionId} saved privately.`);
-    }
+    setSaving(true);
+    try {
+      const response = await fetch('/api/manuscripts/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ manuscriptId: next.backendId, draft: next }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Secure draft save failed.');
+      const saved = { ...next, backendId: payload.manuscript.id };
+      setDraft(saved);
+      saveSubmissionDraft(saved.submissionId, saved);
+      setBackendReady(true);
+      if (toast) showNotice('Draft saved securely to your OBRC account.');
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Secure draft save failed.');
+    } finally { setSaving(false); }
   };
 
   const updateDecl = (patch: Partial<SubmissionDeclarations>) => {
@@ -132,7 +162,7 @@ function WizardInner({
     window.scrollTo({ top: 0 });
   };
 
-  const handleFinalSubmit = () => {
+  const handleFinalSubmit = async () => {
     setStepError(null);
     persistDraft(draft, false);
     if (!allChecksPass) {
@@ -143,11 +173,29 @@ function WizardInner({
       setStepError('Tick the mandatory final confirmation checkbox to submit your manuscript.');
       return;
     }
-    const finalized = finalizeManuscriptSubmission(draft.submissionId);
-    setSubmittedRecord(finalized);
-    setStep(7);
-    showNotice(`Manuscript submitted successfully as ${finalized.submissionId}.`);
-    window.scrollTo({ top: 0 });
+    if (!draft.backendId) { setStepError('Your secure draft is still being prepared. Please save and try again.'); return; }
+    setSaving(true);
+    try {
+      const saveResponse = await fetch('/api/manuscripts/draft', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ manuscriptId: draft.backendId, draft }),
+      });
+      const savePayload = await saveResponse.json();
+      if (!saveResponse.ok) throw new Error(savePayload.error || 'Could not save the final manuscript details.');
+      const response = await fetch('/api/manuscripts/submit', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ manuscriptId: draft.backendId }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Submission failed.');
+      const finalized = { ...draft, backendId: payload.manuscript.id, submissionId: payload.manuscript.manuscript_code || draft.submissionId, status: 'Submitted' as const, submittedAt: new Date().toISOString().slice(0, 10) };
+      setSubmittedRecord(finalized);
+      setStep(7);
+      showNotice('Your manuscript has been submitted securely.');
+      window.scrollTo({ top: 0 });
+    } catch (error) {
+      setStepError(error instanceof Error ? error.message : 'Submission failed.');
+    } finally { setSaving(false); }
   };
 
   if (step === 7 && submittedRecord) {
@@ -651,11 +699,11 @@ function WizardInner({
               Step 4 — Categorized File Uploads
             </h2>
             <p className="text-[13px] text-[#555555]">
-              Upload required and supporting files by category. Binary contents are validated
-              client-side and metadata is saved in local browser storage for this demo.
+              Upload required and supporting files by category. Files are uploaded to private OBRC storage and linked to your secure manuscript draft.
             </p>
 
             <SubmissionFileUploader
+              manuscriptId={draft.backendId || ''}
               submissionId={draft.submissionId}
               category="main_manuscript"
               files={draft.files}
@@ -1104,7 +1152,7 @@ function WizardInner({
             ) : (
               <button
                 type="button"
-                disabled={!allChecksPass || !draft.checklists.finalSubmissionConfirmed}
+                disabled={!allChecksPass || !draft.checklists.finalSubmissionConfirmed || !backendReady || saving}
                 onClick={handleFinalSubmit}
                 className="obrc-btn obrc-btn-primary"
               >
