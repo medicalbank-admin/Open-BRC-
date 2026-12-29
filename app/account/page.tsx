@@ -56,6 +56,18 @@ function AccountContent() {
     } finally { setMembershipBusy(''); }
   };
 
+  const downloadMembershipDocument = async (applicationId: string, index: number) => {
+    setMembershipError('');
+    try {
+      const response = await fetch(`/api/membership/applications/${applicationId}/documents?index=${index}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to download document.');
+      window.open(result.url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      setMembershipError(error instanceof Error ? error.message : 'Unable to download document.');
+    }
+  };
+
   const myProtocols = useMemo(() => {
     if (!user) return [];
     return records
@@ -301,6 +313,18 @@ function AccountContent() {
                     <span className="text-[12px] font-bold uppercase">{app.status}</span>
                   </div>
                   <p className="text-[12px] text-[#555555]">Submitted: {new Date(app.created_at).toLocaleDateString()} · Updated: {new Date(app.updated_at).toLocaleDateString()}</p>
+                  {app.status === 'approved' && Array.isArray(app.approval_documents) && app.approval_documents.length > 0 && (
+                    <div className="border border-[#D7DBE0] bg-[#F7F8FA] p-3 space-y-2">
+                      <h4 className="text-[13px] font-bold">Documents from OBRC</h4>
+                      {app.approval_documents.map((doc: any, index: number) => (
+                        <button key={doc.path || index} type="button"
+                          onClick={() => void downloadMembershipDocument(app.id, index)}
+                          className="block text-[12px] obrc-link underline">
+                          Download {doc.name || `Document ${index + 1}`}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {app.membership_code && <p className="text-[13px] font-semibold">Membership ID: {app.membership_code} · Valid until {app.membership_expires_at || '—'}</p>}
                   {app.review_notes?.map((note: any) => <p key={note.id} className="border-l-2 border-[#244B73] pl-2 text-[12px]"><strong>OBRC update:</strong> {note.text} <span className="text-[#666]">({new Date(note.at).toLocaleString()})</span></p>)}
                   {app.status_history?.map((entry: any) => <p key={entry.id} className="text-[11px] text-[#666]">{entry.status} · {entry.note} · {new Date(entry.at).toLocaleString()}</p>)}
