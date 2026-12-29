@@ -224,32 +224,37 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
     }
   };
 
-  const handleDecision = (e: React.FormEvent) => {
+  const handleDecision = async (e: React.FormEvent) => {
     e.preventDefault();
     setDecisionErr(null);
     if (!decisionLetter.trim()) {
       setDecisionErr('Enter a decision letter explaining the editorial decision.');
       return;
     }
+    if (!submission.backendId) {
+      setDecisionErr('This record is not connected to a backend manuscript.');
+      return;
+    }
+    if ((decisionType === 'Minor Revision' || decisionType === 'Major Revision') && !revisionDueDate) {
+      setDecisionErr('Specify a revision due date.');
+      return;
+    }
     try {
-      if (decisionType === 'Minor Revision' || decisionType === 'Major Revision') {
-        if (!revisionDueDate) {
-          setDecisionErr('Specify a revision due date.');
-          return;
-        }
-        editorialRequestRevision(
-          submission.submissionId,
-          decisionLetter,
-          revisionDueDate,
-          decisionType
-        );
-      } else if (decisionType === 'Accept') {
-        editorialAccept(submission.submissionId, decisionLetter);
-      } else {
-        editorialReject(submission.submissionId, decisionLetter, decisionType);
-      }
+      const response = await fetch('/api/staff/manuscripts/decision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          manuscriptId: submission.backendId,
+          decision: decisionType,
+          letter: decisionLetter,
+          dueDate: revisionDueDate,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to record editorial decision.');
       setDecisionLetter('');
       showNotice(`Decision "${decisionType}" recorded for ${submission.submissionId}.`);
+      window.location.reload();
     } catch (err) {
       setDecisionErr(err instanceof Error ? err.message : 'Unable to record decision.');
     }
