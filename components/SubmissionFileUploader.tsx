@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
-import { createMockChecksum } from '@/lib/api';
 import { formatFileSize } from '@/lib/citations';
 import {
   FILE_CATEGORY_META,
@@ -12,6 +11,7 @@ import {
 
 interface SubmissionFileUploaderProps {
   submissionId: string;
+  manuscriptId: string;
   category: SubmissionFileCategory;
   files: SubmissionFile[];
   onChangeFiles: (next: SubmissionFile[]) => void;
@@ -21,6 +21,7 @@ interface SubmissionFileUploaderProps {
 
 export function SubmissionFileUploader({
   submissionId,
+  manuscriptId,
   category,
   files,
   onChangeFiles,
@@ -34,10 +35,11 @@ export function SubmissionFileUploader({
 
   const categoryFiles = files.filter((f) => f.category === category);
 
-  const processFiles = (incoming: File[]) => {
+  const processFiles = async (incoming: File[]) => {
     setError(null);
     if (incoming.length === 0) return;
 
+    if (!manuscriptId) { setError('Your secure draft is still being prepared. Please wait and try again.'); return; }
     const accepted: SubmissionFile[] = [];
     for (const f of incoming) {
       const lower = f.name.toLowerCase();
@@ -53,18 +55,30 @@ export function SubmissionFileUploader({
         continue;
       }
       const ext = lower.slice(lower.lastIndexOf('.'));
-      accepted.push({
-        id: `sf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        submissionId,
-        category,
-        filename: `${submissionId}_${category}_${categoryFiles.length + accepted.length + 1}${ext}`,
-        originalFilename: f.name,
-        mimeType: f.type || 'application/octet-stream',
-        sizeBytes: f.size,
-        uploadStatus: 'verified',
-        checksum: createMockChecksum(`${f.name}:${f.size}:${Date.now()}`),
-        uploadedAt: new Date().toISOString().slice(0, 10),
-      });
+      const form = new FormData();
+      form.append('file', f);
+      form.append('manuscriptId', manuscriptId);
+      form.append('category', category);
+      try {
+        const response = await fetch('/api/manuscripts/upload', { method: 'POST', body: form });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Upload failed.');
+        const row = payload.file;
+        accepted.push({
+          id: row.id,
+          submissionId,
+          category,
+          filename: row.original_filename,
+          originalFilename: row.original_filename,
+          mimeType: row.mime_type || f.type || 'application/octet-stream',
+          sizeBytes: Number(row.size_bytes || f.size),
+          uploadStatus: 'uploaded',
+          checksum: row.sha256 || '',
+          uploadedAt: String(row.created_at || new Date().toISOString()).slice(0, 10),
+        });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : `Upload failed for ${f.name}.`);
+      }
     }
 
     if (accepted.length === 0) return;
