@@ -77,6 +77,8 @@ export async function POST(request: Request) {
     correspondingAuthor: author,
     coAuthors,
     references,
+    abstractMode: 'unstructured',
+    unstructuredAbstract: cleanString(body.abstract, 30000),
   };
   const nextMetadata = { ...oldMetadata, submission: nextSubmission };
 
