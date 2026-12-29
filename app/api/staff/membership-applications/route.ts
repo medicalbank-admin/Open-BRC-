@@ -17,10 +17,15 @@ export async function GET() {
   if ('error' in auth) return auth.error;
   const { data, error } = await auth.supabase
     .from('membership_applications')
-    .select('id,applicant_id,statement,status,application_data,review_notes,status_history,membership_code,membership_expires_at,created_at,updated_at,reviewed_at,reviewed_by')
+    .select('id,applicant_id,statement,status,application_data,status_history,membership_code,membership_expires_at,created_at,updated_at,reviewed_at,reviewed_by')
     .neq('status', 'draft')
     .order('created_at', { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  const ids = (data || []).map(row => row.id);
+  const { data: notes, error: notesError } = ids.length
+    ? await auth.supabase.from('membership_review_notes').select('id,application_id,note,visibility,author_name,created_at').in('application_id', ids).order('created_at', { ascending: true })
+    : { data: [], error: null };
+  if (notesError) return NextResponse.json({ error: notesError.message }, { status: 400 });
   return NextResponse.json({
     applications: (data || []).map(row => ({
       id: row.id,
@@ -28,7 +33,7 @@ export async function GET() {
       status: row.status,
       data: row.application_data || {},
       statement: row.statement || '',
-      notes: row.review_notes || [],
+      notes: (notes || []).filter(note => note.application_id === row.id).map(note => ({ id: note.id, text: note.note, visibility: note.visibility, author: note.author_name, at: note.created_at })),
       history: row.status_history || [],
       membershipCode: row.membership_code,
       membershipExpiresAt: row.membership_expires_at,
@@ -55,7 +60,7 @@ export async function PATCH(request: Request) {
 
   const { data: current, error: readError } = await auth.supabase
     .from('membership_applications')
-    .select('id,applicant_id,status,application_data,review_notes,status_history,membership_code')
+    .select('id,applicant_id,status,application_data,status_history,membership_code')
     .eq('id', id)
     .maybeSingle();
   if (readError) return NextResponse.json({ error: readError.message }, { status: 400 });
@@ -69,18 +74,19 @@ export async function PATCH(request: Request) {
 
   const now = new Date().toISOString();
   const update: Record<string, unknown> = { updated_at: now };
-  const oldNotes = Array.isArray(current.review_notes) ? current.review_notes : [];
   const oldHistory = Array.isArray(current.status_history) ? current.status_history : [];
   if (note) {
-    update.review_notes = [...oldNotes, {
-      id: crypto.randomUUID(),
-      text: note,
+    const { error: noteError } = await auth.supabase.from('membership_review_notes').insert({
+      application_id: id,
+      author_id: auth.user.id,
+      author_name: auth.profile.full_name || auth.user.email || 'OBRC staff',
+      note,
       visibility,
-      author: auth.profile.full_name || auth.user.email || 'OBRC staff',
-      authorId: auth.user.id,
-      at: now,
-    }];
+    });
+    if (noteError) return NextResponse.json({ error: noteError.message }, { status: 400 });
   }
+
+  if (isNoteOnly) return NextResponse.json({ application: { id, status: current.status, updated_at: now } });
 
   if (!isNoteOnly) {
     update.status = requestedStatus;
@@ -89,7 +95,7 @@ export async function PATCH(request: Request) {
       status: requestedStatus,
       actor: auth.profile.full_name || auth.user.email || 'OBRC staff',
       actorId: auth.user.id,
-      note: note || (requestedStatus === 'approved' ? 'Membership approved.' : requestedStatus === 'declined' ? 'Membership declined.' : 'Application withdrawn by staff.'),
+      note: note && visibility === 'applicant' ? note : (requestedStatus === 'approved' ? 'Membership approved.' : requestedStatus === 'declined' ? 'Membership declined.' : 'Application withdrawn by staff.'),
       at: now,
     }];
     if (requestedStatus === 'approved') {
@@ -109,7 +115,7 @@ export async function PATCH(request: Request) {
     .update(update)
     .eq('id', id)
     .eq('status', 'pending')
-    .select('id,status,updated_at,reviewed_at,review_notes,status_history,membership_code,membership_expires_at')
+    .select('id,status,updated_at,reviewed_at,status_history,membership_code,membership_expires_at')
     .maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   if (!data) return NextResponse.json({ error: 'Application changed while you were reviewing it. Refresh and try again.' }, { status: 409 });
