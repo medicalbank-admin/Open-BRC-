@@ -190,7 +190,7 @@ export function FilterRail({
               onChange={onTogglePeerReview}
               className="w-3.5 h-3.5 accent-[#244B73]"
             />
-            <span>Has peer review report</span>
+            <span>Has deposit review summary</span>
           </label>
         </div>
       </fieldset>

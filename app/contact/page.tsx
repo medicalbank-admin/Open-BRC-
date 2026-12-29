@@ -24,15 +24,15 @@ export default function ContactPage() {
   return (
     <PolicyPageShell title="Contact OBRC">
       <p>
-        Direct editorial inquiries, protocol registration questions, correction requests,
+        Direct repository inquiries, protocol registration questions, correction requests,
         and technical support issues to the appropriate desk below.
       </p>
 
       <table className="obrc-table my-4">
         <tbody>
           <tr>
-            <th className="w-[220px]">Editorial Office</th>
-            <td>editorial@obrc-repository.org</td>
+            <th className="w-[220px]">Repository Curation Desk</th>
+            <td>curation@obrc-repository.org</td>
           </tr>
           <tr>
             <th>Protocol Registry Desk</th>
@@ -119,7 +119,7 @@ export default function ContactPage() {
               <option value="general">General inquiry</option>
               <option value="protocol">Protocol registration support</option>
               <option value="correction">Correction / Takedown request</option>
-              <option value="ethics">Publication ethics</option>
+              <option value="ethics">Research ethics &amp; integrity</option>
               <option value="accessibility">Accessibility</option>
             </select>
           </div>

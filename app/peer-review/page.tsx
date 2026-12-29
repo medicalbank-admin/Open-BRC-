@@ -2,46 +2,50 @@ import type { Metadata } from 'next';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
-  title: 'Peer Review Process — OBRC',
-  description: 'How OBRC manages peer review for Journal Publications and distinguishes unreviewed records.',
+  title: 'Deposit Review & Curation — OBRC',
+  description:
+    'How OBRC conducts repository deposit review and editorial curation. OBRC does not operate a journal and does not provide peer review.',
 };
 
 export default function PeerReviewPage() {
   return (
-    <PolicyPageShell title="Peer Review Process">
+    <PolicyPageShell title="Deposit Review & Curation">
       <p>
-        Formal independent peer review applies exclusively to records progressing toward{' '}
-        <strong>Journal Publication</strong> status. Registered Protocols and repository
-        Manuscripts carry explicit caveats stating that they have not completed journal
-        peer review.
+        OBRC is a repository platform for research manuscripts. It archives and displays
+        manuscript records; it does not operate a journal and does not provide peer review.
+        Records marked <strong>Journal Publication (external)</strong> link to articles
+        published in outside journals.
       </p>
-      <h2>Editorial workflow stages</h2>
+      <h2>Repository deposit review stages</h2>
       <ol>
         <li>
-          <strong>Submitted:</strong> Editorial staff verify completeness, ethics
-          declarations, author affiliations, and file integrity (SHA-256 checksums).
+          <strong>Submitted:</strong> Curators verify completeness, ethics declarations,
+          author affiliations, and uploaded file integrity (SHA-256 checksums).
         </li>
         <li>
-          <strong>Under review:</strong> At least two subject-matter reviewers independent
-          of the author institutions are assigned and invited to submit written assessments.
+          <strong>Under deposit review:</strong> Internal curation checks evaluate metadata
+          quality, reporting checklist presence, and repository policy compliance. This
+          check is not journal peer review.
         </li>
         <li>
-          <strong>Revision requested:</strong> Handling editors synthesize reviewer
-          recommendations and issue itemized revision letters.
+          <strong>Revision requested:</strong> Curators issue itemized requests when
+          missing metadata, files, or declarations must be corrected prior to archiving.
         </li>
         <li>
-          <strong>Accepted:</strong> Following verification of revisions and statistical
-          checks, the editorial board records a formal acceptance decision date.
+          <strong>Accepted for archive:</strong> Once deposit checks pass, the manuscript is
+          cleared for archival release with a persistent OBRC identifier.
         </li>
         <li>
-          <strong>Published:</strong> The version of record is released with complete
-          citation metadata, version history, and peer-review dates.
+          <strong>Archived:</strong> The record becomes publicly viewable with complete
+          citation metadata, version history, and clear repository caveat statements.
         </li>
       </ol>
-      <h2>Reviewer independence</h2>
+      <h2>External journal links</h2>
       <p>
-        Reviewers must disclose potential financial, institutional, or collaborative
-        conflicts of interest prior to accepting an invitation.
+        Where an author provides verified bibliographic details for an article published in
+        an external journal, OBRC may archive a linked citation record labelled{' '}
+        <strong>Journal Publication (external)</strong> stating that OBRC is not the
+        publisher.
       </p>
     </PolicyPageShell>
   );

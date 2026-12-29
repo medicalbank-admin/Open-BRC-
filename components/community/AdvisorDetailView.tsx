@@ -1,0 +1,150 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { getAdvisorBySlug } from '@/lib/community-api';
+import { useApp } from '@/components/AppContext';
+import { PersonDetailHeader } from './PersonDetailHeader';
+
+export function AdvisorDetailView({ slug }: { slug: string }) {
+  const { advisors, hydrated } = useApp();
+
+  if (!hydrated) {
+    return (
+      <div className="obrc-container py-8 text-[14px] text-[#555555]">
+        Loading profile…
+      </div>
+    );
+  }
+
+  const person = getAdvisorBySlug(advisors, slug);
+
+  if (!person) {
+    return (
+      <div className="obrc-container py-10 max-w-[72ch]">
+        <h1 className="text-[24px] font-bold text-[#1A1A1A] mb-2">Listing not found</h1>
+        <p className="text-[14px] text-[#555555] mb-4">
+          This listing does not exist or is not currently published.
+        </p>
+        <Link href="/advisors" className="obrc-btn">
+          &larr; Back to Honorary Advisors and Presidents
+        </Link>
+      </div>
+    );
+  }
+
+  const roleTitle = person.roleType === 'president' ? 'President' : 'Honorary Advisor';
+
+  return (
+    <div className="obrc-container py-6 max-w-[920px]">
+      <PersonDetailHeader
+        backHref="/advisors"
+        backLabel="Back to Honorary Advisors and Presidents"
+        name={person.fullName}
+        roleTitle={roleTitle}
+        institution={person.institution}
+        location={person.country}
+        photoUrl={person.photoUrl}
+        photoAlt={person.photoAlt}
+        isSample={person.isSample}
+      />
+
+      <div className="space-y-6 max-w-[72ch]">
+        <section aria-labelledby="advisor-details-heading">
+          <h2 id="advisor-details-heading" className="text-[17px] font-bold text-[#1A1A1A] mb-2">
+            Appointment details
+          </h2>
+          <table className="obrc-table text-[13px]">
+            <tbody>
+              <tr>
+                <th className="w-[180px]">Title</th>
+                <td>{roleTitle}</td>
+              </tr>
+              <tr>
+                <th>Institution</th>
+                <td>{person.institution}</td>
+              </tr>
+              {person.department && (
+                <tr>
+                  <th>Department</th>
+                  <td>{person.department}</td>
+                </tr>
+              )}
+              <tr>
+                <th>Country</th>
+                <td>{person.country}</td>
+              </tr>
+              <tr>
+                <th>Term</th>
+                <td className="tabular-nums">
+                  {person.termStart}
+                  {person.termEnd ? ` to ${person.termEnd}` : ' – present'}
+                </td>
+              </tr>
+              {person.publicLinks.length > 0 && (
+                <tr>
+                  <th>Public links</th>
+                  <td>
+                    <ul className="space-y-1">
+                      {person.publicLinks.map((lnk, i) => (
+                        <li key={`${lnk.url}-${i}`}>
+                          <a
+                            href={lnk.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="obrc-link"
+                          >
+                            {lnk.label || lnk.url}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </section>
+
+        {person.bio && (
+          <section aria-labelledby="advisor-bio-heading">
+            <h2 id="advisor-bio-heading" className="text-[17px] font-bold text-[#1A1A1A] mb-1.5">
+              Biography
+            </h2>
+            <p className="text-[14px] text-[#1A1A1A] whitespace-pre-wrap leading-relaxed">
+              {person.bio}
+            </p>
+          </section>
+        )}
+
+        {person.statement && (
+          <section aria-labelledby="advisor-statement-heading">
+            <h2
+              id="advisor-statement-heading"
+              className="text-[17px] font-bold text-[#1A1A1A] mb-1.5"
+            >
+              Statement of role
+            </h2>
+            <p className="text-[14px] text-[#1A1A1A] whitespace-pre-wrap leading-relaxed">
+              {person.statement}
+            </p>
+          </section>
+        )}
+
+        <section
+          aria-labelledby="advisor-recognition-note"
+          className="border border-[#D7DBE0] border-l-[3px] border-l-[#244B73] bg-[#F7F8FA] p-4 text-[13px]"
+        >
+          <h2 id="advisor-recognition-note" className="text-[14px] font-bold text-[#1A1A1A] mb-1">
+            Recognition note
+          </h2>
+          <p>
+            Honorary Advisors and Presidents are appointed by OBRC administrators in
+            recognition of guidance and leadership. They are listed for recognition only
+            and do not hold editorial, peer-review, or journal publication authority.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}

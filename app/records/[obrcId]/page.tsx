@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     citation_online_date: (record.publishedAt || record.depositedAt).replace(/-/g, '/'),
     citation_publisher:
       record.state === 'journal_publication'
-        ? record.journalName || 'OBRC Journal of BioMedical Research'
+        ? record.journalName || 'External Journal (archived record)'
         : 'Open BioMedical Research Circle (OBRC)',
     citation_keywords: record.keywords.join('; '),
     citation_public_url: `https://obrc-repository.org/records/${record.obrcId}`,
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (record.state === 'journal_publication') {
     other.citation_journal_title =
-      record.journalName || 'OBRC Journal of BioMedical Research';
+      record.journalName || 'External Journal (archived record)';
     if (record.volume) other.citation_volume = record.volume;
     if (record.issue) other.citation_issue = record.issue;
     if (firstPage) other.citation_firstpage = firstPage;

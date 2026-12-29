@@ -12,29 +12,33 @@ import {
 import { useApp } from './AppContext';
 import { StateBadge, StatusBadge } from './StateBadge';
 import { AdminRecordForm } from './AdminRecordForm';
+import { AdminSubmissionsQueue } from './AdminSubmissionsQueue';
 import { EditorialWorkflowPanel } from './EditorialWorkflowPanel';
 import { FileManagerModal } from './FileManagerModal';
+import { StaffPlainNotFound } from './StaffShell';
 
 type AdminTab =
   | 'overview'
+  | 'submissions'
   | 'records'
   | 'create_manuscript'
   | 'create_journal'
   | 'audit';
 
-export function AdminDashboard() {
+export function AdminDashboard({ defaultTab = 'overview' }: { defaultTab?: AdminTab }) {
   const {
-    role,
-    user,
+    staffRole,
+    staffUser,
     records,
+    submissions,
     auditLog,
-    setPreviewRole,
     updateWorkflow,
     resetAllDemoData,
     showNotice,
   } = useApp();
   const searchParams = useSearchParams();
   const editParam = searchParams.get('edit');
+  const tabParam = searchParams.get('tab');
 
   const urlEditRecord = useMemo(() => {
     if (!editParam) return undefined;
@@ -49,6 +53,16 @@ export function AdminDashboard() {
     }
     return undefined;
   }, [editParam, records]);
+
+  const urlTab: AdminTab | null =
+    tabParam === 'submissions' ||
+    tabParam === 'records' ||
+    tabParam === 'audit' ||
+    tabParam === 'overview' ||
+    tabParam === 'create_manuscript' ||
+    tabParam === 'create_journal'
+      ? tabParam
+      : null;
 
   const [manualTab, setManualTab] = useState<AdminTab | null>(null);
   const [manualEditingRecord, setManualEditingRecord] = useState<ObrcRecord | null | undefined>(
@@ -68,7 +82,7 @@ export function AdminDashboard() {
       ? urlEditRecord.state === 'journal_publication'
         ? 'create_journal'
         : 'create_manuscript'
-      : 'overview');
+      : urlTab ?? defaultTab);
 
   const setTab = (next: AdminTab) => setManualTab(next);
   const setEditingRecord = (rec: ObrcRecord | undefined) =>
@@ -121,47 +135,14 @@ export function AdminDashboard() {
     ? records.find((r) => r.obrcId === fileTargetId)
     : undefined;
 
-  if (role !== 'admin' && role !== 'editor') {
-    return (
-      <div className="obrc-container py-8 max-w-[680px]">
-        <h1 className="text-[24px] font-bold text-[#1A1A1A] mb-2">
-          Admin / Editorial Dashboard
-        </h1>
-        <div className="border border-[#D7DBE0] border-l-[3px] border-l-[#8B1E1E] bg-[#F7F8FA] p-5 space-y-3 text-[14px]">
-          <p className="font-bold text-[#1A1A1A]">Access restricted</p>
-          <p className="text-[13px] text-[#1A1A1A]">
-            The editorial dashboard is restricted to OBRC <strong>editor</strong> and{' '}
-            <strong>admin</strong> accounts. Your current role is{' '}
-            <strong className="uppercase">{role}</strong>.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setPreviewRole('admin')}
-              className="obrc-btn obrc-btn-primary"
-            >
-              Preview as Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewRole('editor')}
-              className="obrc-btn"
-            >
-              Preview as Editor
-            </button>
-            <Link href="/records" className="obrc-btn">
-              Back to repository
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+  if (staffRole !== 'admin' && staffRole !== 'editor') {
+    return <StaffPlainNotFound />;
   }
 
   const handleWithdraw = (rec: ObrcRecord) => {
     updateWorkflow(rec.obrcId, {
       status: 'withdrawn',
-      withdrawnReason: `Withdrawn by ${user?.name || 'editorial office'} on ${new Date()
+      withdrawnReason: `Withdrawn by ${staffUser?.name || 'repository curation desk'} on ${new Date()
         .toISOString()
         .slice(0, 10)}.`,
     });
@@ -173,11 +154,11 @@ export function AdminDashboard() {
       <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#D7DBE0] pb-3 mb-4">
         <div>
           <h1 className="text-[24px] md:text-[26px] font-bold text-[#1A1A1A]">
-            Admin / Editorial Dashboard
+            Records Management
           </h1>
           <p className="text-[13px] text-[#555555]">
-            Signed in as <strong>{user?.name}</strong> ({role}). Manuscripts and Journal
-            Publications are created and managed here exclusively.
+            Signed in as <strong>{staffUser?.name}</strong> ({staffRole}). Archive and curate
+            Manuscripts and external Journal Publication links.
           </p>
         </div>
         <button
@@ -198,6 +179,7 @@ export function AdminDashboard() {
         {(
           [
             { key: 'overview', label: 'Overview' },
+            { key: 'submissions', label: `Submissions Queue (${submissions.length})` },
             { key: 'records', label: `Records Management (${records.length})` },
             {
               key: 'create_manuscript',
@@ -210,8 +192,8 @@ export function AdminDashboard() {
               key: 'create_journal',
               label:
                 editingRecord?.state === 'journal_publication'
-                  ? `Edit Journal Pub (${editingRecord.obrcId})`
-                  : 'Create Journal Publication',
+                  ? `Edit External Article (${editingRecord.obrcId})`
+                  : 'Archive External Article',
             },
             { key: 'audit', label: `Audit Log (${auditLog.length})` },
           ] as { key: AdminTab; label: string }[]
@@ -268,7 +250,7 @@ export function AdminDashboard() {
                     <td className="text-right tabular-nums">{metrics.manuscript}</td>
                   </tr>
                   <tr>
-                    <td>Journal Publications</td>
+                    <td>Journal Publications (external)</td>
                     <td className="text-right tabular-nums">{metrics.journal_publication}</td>
                   </tr>
                 </tbody>
@@ -307,14 +289,63 @@ export function AdminDashboard() {
             </div>
           </section>
 
+          <section>
+            <h2 className="text-[18px] font-bold mb-2">Manuscript Submission Intake</h2>
+            <table className="obrc-table max-w-[680px]">
+              <thead>
+                <tr>
+                  <th>Queue segment</th>
+                  <th className="w-[100px] text-right">Count</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="font-bold">Total manuscript submissions</td>
+                  <td className="text-right font-bold tabular-nums">{submissions.length}</td>
+                </tr>
+                <tr>
+                  <td>Awaiting screening / Submitted</td>
+                  <td className="text-right tabular-nums">
+                    {submissions.filter((s) => s.status === 'Submitted' || s.status === 'Editorial Screening').length}
+                  </td>
+                </tr>
+                <tr>
+                  <td>Under deposit review</td>
+                  <td className="text-right tabular-nums">
+                    {submissions.filter((s) => s.status === 'Under Review').length}
+                  </td>
+                </tr>
+                <tr>
+                  <td>Revision requested</td>
+                  <td className="text-right tabular-nums">
+                    {submissions.filter((s) => s.status === 'Revision Requested').length}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="font-semibold text-[#1A4324]">Accepted (ready to publish)</td>
+                  <td className="text-right font-bold tabular-nums text-[#1A4324]">
+                    {submissions.filter((s) => s.status === 'Accepted').length}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
           <section className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setTab('submissions')}
+              className="obrc-btn obrc-btn-primary"
+            >
+              Open Submissions Queue ({submissions.length})
+            </button>
             <button
               type="button"
               onClick={() => {
                 setEditingRecord(undefined);
                 setTab('create_manuscript');
               }}
-              className="obrc-btn obrc-btn-primary"
+              className="obrc-btn"
             >
               Create Manuscript
             </button>
@@ -324,7 +355,7 @@ export function AdminDashboard() {
                 setEditingRecord(undefined);
                 setTab('create_journal');
               }}
-              className="obrc-btn obrc-btn-primary"
+              className="obrc-btn"
             >
               Create Journal Publication
             </button>
@@ -338,6 +369,9 @@ export function AdminDashboard() {
           </section>
         </div>
       )}
+
+      {/* Submissions Queue Tab */}
+      {tab === 'submissions' && <AdminSubmissionsQueue />}
 
       {/* Records Management Tab */}
       {tab === 'records' && (
@@ -369,7 +403,7 @@ export function AdminDashboard() {
                 <option value="all">All states</option>
                 <option value="protocol">Registered Protocol</option>
                 <option value="manuscript">Manuscript</option>
-                <option value="journal_publication">Journal Publication</option>
+                <option value="journal_publication">Journal Publication (external)</option>
               </select>
             </div>
             <div>

@@ -1,11 +1,11 @@
 import { AuditLogEntry, ObrcRecord, User } from './types';
 
-export const DEMO_USERS: Record<'user' | 'editor' | 'admin', User> = {
-  user: {
+export const DEMO_USERS: Record<'author' | 'editor' | 'admin', User> = {
+  author: {
     id: 'usr-1001',
     name: 'Dr. Elena Martinez',
     email: 'e.martinez@example-clinic.org',
-    role: 'user',
+    role: 'author',
     affiliation: 'Department of Internal Medicine, University Hospital Zurich',
     orcid: '0000-0002-1825-0097',
     createdAt: '2025-09-14',
@@ -27,6 +27,18 @@ export const DEMO_USERS: Record<'user' | 'editor' | 'admin', User> = {
     affiliation: 'Department of Clinical Epidemiology, Uppsala University',
     orcid: '0000-0003-2910-4482',
     createdAt: '2023-11-10',
+  },
+};
+
+// Mock credentials used strictly inside frontend-only auth service (documented in README.md only)
+export const STAFF_CREDENTIALS: Record<string, { password: string; user: User }> = {
+  [DEMO_USERS.editor.email.toLowerCase()]: {
+    password: 'ObrcEditor#2026',
+    user: DEMO_USERS.editor,
+  },
+  [DEMO_USERS.admin.email.toLowerCase()]: {
+    password: 'ObrcAdmin#2026',
+    user: DEMO_USERS.admin,
   },
 };
 
@@ -444,7 +456,7 @@ export const INITIAL_RECORDS: ObrcRecord[] = [
         summaryNote: 'Well-structured audit. Suggested clarifying Cockcroft-Gault vs CKD-EPI formulas in Table 2.',
       },
     ],
-    decisionNotes: 'Initial editorial check passed. Posted to OBRC repository as version 2 following clarification of eGFR equations. Has not completed formal journal peer review.',
+    decisionNotes: 'Initial deposit review passed. Archived in OBRC repository as version 2 following clarification of eGFR equations. OBRC does not operate a journal and does not provide peer review.',
     peerReviewStartDate: '2026-11-10',
     depositedAt: '2026-10-29',
     publishedAt: '2026-12-03',
@@ -753,8 +765,9 @@ export const INITIAL_RECORDS: ObrcRecord[] = [
       'diagnostic accuracy',
       'harm reduction',
     ],
-    doi: '10.5555/obrc.jbmr.2026.14.2.104',
-    journalName: 'OBRC Journal of BioMedical Research',
+    doi: '10.5555/ijdm.2026.14.2.104',
+    sourceUrl: 'https://doi.org/10.5555/ijdm.2026.14.2.104',
+    journalName: 'International Journal of Diagnostic Medicine',
     journalCitation: '2026;14(2):104-118.',
     volume: '14',
     issue: '2',
@@ -792,7 +805,7 @@ export const INITIAL_RECORDS: ObrcRecord[] = [
         filename: 'OBRC-J-0001_peer_review_report.pdf',
         sizeBytes: 412300,
         mimeType: 'application/pdf',
-        label: 'Editorial decision & peer review summary',
+        label: 'Deposit review & curation summary',
         checksumSha256: '7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451',
         uploadedAt: '2026-12-11',
         version: 1,
@@ -829,7 +842,7 @@ export const INITIAL_RECORDS: ObrcRecord[] = [
     publishedAt: '2026-12-11',
     updatedAt: '2026-12-11',
     versionHistory: [
-      { version: 1, date: '2026-12-11', summary: 'Final peer-reviewed version of record published in Volume 14, Issue 2.', updatedBy: 'Prof. Hannah Lindholm' },
+      { version: 1, date: '2026-12-11', summary: 'External journal article record archived in OBRC repository (Volume 14, Issue 2).', updatedBy: 'Prof. Hannah Lindholm' },
     ],
     declarations: {
       funding: 'Global Diagnostics Access Consortium (Grant GDAC-2023-18).',
@@ -871,8 +884,9 @@ export const INITIAL_RECORDS: ObrcRecord[] = [
       'geriatric anesthesia',
       'validation',
     ],
-    doi: '10.5555/obrc.jbmr.2026.14.1.041',
-    journalName: 'OBRC Journal of BioMedical Research',
+    doi: '10.5555/ejpc.2026.14.1.041',
+    sourceUrl: 'https://doi.org/10.5555/ejpc.2026.14.1.041',
+    journalName: 'European Journal of Perioperative Care',
     journalCitation: '2026;14(1):41-52.',
     volume: '14',
     issue: '1',
@@ -959,8 +973,9 @@ export const INITIAL_RECORDS: ObrcRecord[] = [
       'environmental epidemiology',
       'case-crossover',
     ],
-    doi: '10.5555/obrc.jbmr.2025.13.4.289',
-    journalName: 'OBRC Journal of BioMedical Research',
+    doi: '10.5555/jee.2025.13.4.289',
+    sourceUrl: 'https://doi.org/10.5555/jee.2025.13.4.289',
+    journalName: 'Journal of Environmental Epidemiology',
     journalCitation: '2025;13(4):289-304.',
     volume: '13',
     issue: '4',
@@ -1047,8 +1062,9 @@ export const INITIAL_RECORDS: ObrcRecord[] = [
       'Delphi consensus',
       'reproducibility',
     ],
-    doi: '10.5555/obrc.jbmr.2023.11.3.175',
-    journalName: 'OBRC Journal of BioMedical Research',
+    doi: '10.5555/ors.2023.11.3.175',
+    sourceUrl: 'https://doi.org/10.5555/ors.2023.11.3.175',
+    journalName: 'Oncology Reporting Standards Quarterly',
     journalCitation: '2023;11(3):175-189.',
     volume: '11',
     issue: '3',
@@ -1112,9 +1128,9 @@ export const INITIAL_AUDIT_LOG: AuditLogEntry[] = [
     timestamp: '2026-12-11 14:22',
     actorName: 'Prof. Hannah Lindholm',
     actorRole: 'admin',
-    action: 'RECORD_PUBLISHED',
+    action: 'RECORD_ARCHIVED',
     targetObrcId: 'OBRC-J-0001',
-    details: 'Published Journal Publication OBRC-J-0001 (Vol 14, Issue 2, pp. 104-118) with peer review report PDF.',
+    details: 'Archived external Journal Publication link OBRC-J-0001 (Vol 14, Issue 2, pp. 104-118) with deposit summary PDF.',
   },
   {
     id: 'aud-102',
@@ -1130,15 +1146,15 @@ export const INITIAL_AUDIT_LOG: AuditLogEntry[] = [
     timestamp: '2026-11-26 16:05',
     actorName: 'Dr. Kenji Takahashi',
     actorRole: 'editor',
-    action: 'REVIEWER_ASSIGNED',
+    action: 'CURATOR_ASSIGNED',
     targetObrcId: 'OBRC-M-0002',
-    details: 'Assigned reviewer Dr. Tomas Novak (Charles University Prague) to OBRC-M-0002.',
+    details: 'Assigned deposit reviewer Dr. Tomas Novak (Charles University Prague) to OBRC-M-0002.',
   },
   {
     id: 'aud-104',
     timestamp: '2026-11-18 11:12',
     actorName: 'Dr. Elena Martinez',
-    actorRole: 'user',
+    actorRole: 'author',
     action: 'PROTOCOL_REGISTERED',
     targetObrcId: 'OBRC-P-0001',
     details: 'Self-service registration completed. Assigned unique identifier OBRC-P-0001.',

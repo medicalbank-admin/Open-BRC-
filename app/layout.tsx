@@ -1,19 +1,17 @@
 import type { Metadata } from 'next';
-import React, { Suspense } from 'react';
+import React from 'react';
 import './globals.css';
 import { AppProvider } from '@/components/AppContext';
-import { Header } from '@/components/Header';
-import { SearchStrip } from '@/components/SearchStrip';
-import { Footer } from '@/components/Footer';
+import { PublicChrome } from '@/components/PublicChrome';
 
 export const metadata: Metadata = {
   title: 'OBRC — Open BioMedical Research Circle',
   description:
-    'Open BioMedical Research Circle (OBRC) editorial research repository, protocol registry, and biomedical manuscript publishing platform.',
+    'OBRC is a repository platform for research manuscripts. It archives and displays manuscript records; it does not operate a journal and does not provide peer review.',
   openGraph: {
     title: 'OBRC — Open BioMedical Research Circle',
     description:
-      'Open BioMedical Research Circle (OBRC) editorial research repository, protocol registry, and biomedical manuscript publishing platform.',
+      'OBRC is a repository platform for research manuscripts. It archives and displays manuscript records; it does not operate a journal and does not provide peer review.',
     type: 'website',
     siteName: 'OBRC',
   },
@@ -21,7 +19,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'OBRC — Open BioMedical Research Circle',
     description:
-      'Open BioMedical Research Circle (OBRC) editorial research repository, protocol registry, and biomedical manuscript publishing platform.',
+      'OBRC is a repository platform for research manuscripts. It archives and displays manuscript records; it does not operate a journal and does not provide peer review.',
   },
 };
 
@@ -33,18 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         <AppProvider>
-          <Header />
-          <Suspense
-            fallback={
-              <div className="bg-[#F7F8FA] border-b border-[#D7DBE0] h-[61px]" />
-            }
-          >
-            <SearchStrip />
-          </Suspense>
-          <main id="main-content" className="flex-1">
-            {children}
-          </main>
-          <Footer />
+          <PublicChrome>{children}</PublicChrome>
         </AppProvider>
       </body>
     </html>

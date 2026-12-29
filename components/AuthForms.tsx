@@ -4,10 +4,9 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from './AppContext';
-import { DEMO_USERS } from '@/lib/mock-data';
 
 export function LoginForm() {
-  const { login, setPreviewRole, showNotice } = useApp();
+  const { login, showNotice } = useApp();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,32 +15,34 @@ export function LoginForm() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!email.trim() || !email.includes('@')) {
-      setError('Enter a valid email address.');
-      return;
-    }
-    if (!password.trim()) {
-      setError('Enter your password.');
+    if (!email.trim() || !email.includes('@') || !password.trim()) {
+      setError('Invalid email or password.');
       return;
     }
     const user = login(email, password);
     if (!user) {
-      setError('Invalid credentials.');
+      // Generic message for invalid or non-author credentials; never disclose staff portal
+      setError('Invalid email or password.');
       return;
     }
-    showNotice(`Signed in as ${user.name} (${user.role}).`);
-    router.push(user.role === 'admin' || user.role === 'editor' ? '/admin' : '/account');
+    showNotice(`Signed in as ${user.name}.`);
+    router.push('/account');
   };
 
   return (
     <div className="obrc-container py-8 max-w-[520px]">
-      <h1 className="text-[24px] font-bold text-[#1A1A1A] mb-2">Log in to OBRC</h1>
+      <h1 className="text-[24px] font-bold text-[#1A1A1A] mb-2">Author sign in</h1>
       <p className="text-[13px] text-[#555555] mb-5">
-        Sign in to register research protocols, manage saved drafts, or access editorial
-        functions.
+        Author accounts are for researchers submitting manuscripts for repository deposit or
+        registering research protocols. OBRC is a repository platform and does not operate a
+        journal or provide peer review.
       </p>
 
-      <form onSubmit={handleSubmit} noValidate className="border border-[#D7DBE0] p-5 bg-white space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="border border-[#D7DBE0] p-5 bg-white space-y-4"
+      >
         {error && (
           <div
             role="alert"
@@ -83,7 +84,7 @@ export function LoginForm() {
 
         <div className="flex items-center justify-between pt-1">
           <button type="submit" className="obrc-btn obrc-btn-primary px-5">
-            Log in
+            Sign in
           </button>
           <Link href="/forgot-password" className="obrc-link text-[13px]">
             Forgot password?
@@ -92,53 +93,11 @@ export function LoginForm() {
       </form>
 
       <p className="mt-4 text-[13px] text-[#1A1A1A]">
-        Do not have an account?{' '}
+        New author?{' '}
         <Link href="/signup" className="obrc-link font-semibold">
-          Sign up
+          Author registration
         </Link>
       </p>
-
-      <div className="mt-6 border border-[#D7DBE0] bg-[#F7F8FA] p-4 text-[13px]">
-        <h2 className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#1A1A1A] mb-2">
-          Demo quick sign-in (frontend preview)
-        </h2>
-        <p className="text-[12px] text-[#555555] mb-3">
-          This frontend-only build includes sample roles so you can test protocol
-          registration and editorial permissions immediately:
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="obrc-btn obrc-btn-sm"
-            onClick={() => {
-              setPreviewRole('user');
-              router.push('/account');
-            }}
-          >
-            User ({DEMO_USERS.user.email})
-          </button>
-          <button
-            type="button"
-            className="obrc-btn obrc-btn-sm"
-            onClick={() => {
-              setPreviewRole('editor');
-              router.push('/admin');
-            }}
-          >
-            Editor ({DEMO_USERS.editor.email})
-          </button>
-          <button
-            type="button"
-            className="obrc-btn obrc-btn-sm"
-            onClick={() => {
-              setPreviewRole('admin');
-              router.push('/admin');
-            }}
-          >
-            Admin ({DEMO_USERS.admin.email})
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -172,20 +131,28 @@ export function SignupForm() {
       setError('Passwords do not match.');
       return;
     }
-    const created = signup(name, email, affiliation);
-    showNotice(`Account created for ${created.name}.`);
-    router.push('/account');
+    try {
+      const created = signup(name, email, affiliation);
+      showNotice(`Author account created for ${created.name}.`);
+      router.push('/account');
+    } catch {
+      setError('Unable to complete registration with that email address.');
+    }
   };
 
   return (
     <div className="obrc-container py-8 max-w-[540px]">
-      <h1 className="text-[24px] font-bold text-[#1A1A1A] mb-2">Create an OBRC account</h1>
+      <h1 className="text-[24px] font-bold text-[#1A1A1A] mb-2">Author registration</h1>
       <p className="text-[13px] text-[#555555] mb-5">
-        Standard accounts can register protocols and manage saved drafts. Manuscripts and
-        journal publications are managed solely by OBRC editors and administrators.
+        Public registration creates an author account only. Use your account to submit
+        manuscripts for repository deposit or register research protocols.
       </p>
 
-      <form onSubmit={handleSubmit} noValidate className="border border-[#D7DBE0] p-5 bg-white space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="border border-[#D7DBE0] p-5 bg-white space-y-4"
+      >
         {error && (
           <div
             role="alert"
@@ -265,14 +232,14 @@ export function SignupForm() {
         </div>
 
         <button type="submit" className="obrc-btn obrc-btn-primary px-5">
-          Create account
+          Register author account
         </button>
       </form>
 
       <p className="mt-4 text-[13px]">
-        Already registered?{' '}
+        Already have an author account?{' '}
         <Link href="/login" className="obrc-link font-semibold">
-          Log in
+          Author sign in
         </Link>
       </p>
     </div>
@@ -296,25 +263,29 @@ export function ForgotPasswordForm() {
 
   return (
     <div className="obrc-container py-8 max-w-[520px]">
-      <h1 className="text-[24px] font-bold text-[#1A1A1A] mb-2">Reset password</h1>
+      <h1 className="text-[24px] font-bold text-[#1A1A1A] mb-2">Reset author password</h1>
       <p className="text-[13px] text-[#555555] mb-5">
-        Enter the email address associated with your OBRC account.
+        Enter the email address associated with your OBRC author account.
       </p>
 
       {submitted ? (
         <div className="border border-[#244B73] bg-[#F7F8FA] p-5 text-[14px] space-y-3">
           <p className="font-bold text-[#1A1A1A]">Reset request recorded</p>
           <p className="text-[13px] text-[#1A1A1A]">
-            In a production deployment, a password reset link would be dispatched to{' '}
-            <strong>{email}</strong>. Because this is a frontend-only demonstration build, no
-            email has been sent.
+            In a production deployment, a password reset link would be dispatched if{' '}
+            <strong>{email}</strong> matches an author account. Because this is a
+            frontend-only build, no email has been sent.
           </p>
           <Link href="/login" className="obrc-btn">
-            Return to Log in
+            Return to Author sign in
           </Link>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="border border-[#D7DBE0] p-5 bg-white space-y-4">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="border border-[#D7DBE0] p-5 bg-white space-y-4"
+        >
           {error && (
             <div
               role="alert"
@@ -341,7 +312,7 @@ export function ForgotPasswordForm() {
               Send reset instructions
             </button>
             <Link href="/login" className="obrc-link text-[13px]">
-              Back to Log in
+              Back to Author sign in
             </Link>
           </div>
         </form>

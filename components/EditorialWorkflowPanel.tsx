@@ -92,7 +92,7 @@ export function EditorialWorkflowPanel({ record, onClose }: EditorialWorkflowPan
         <div className="flex items-center justify-between px-4 py-3 bg-[#F7F8FA] border-b border-[#D7DBE0] sticky top-0 z-10">
           <div>
             <h2 id="workflow-modal-title" className="text-[16px] font-bold text-[#1A1A1A]">
-              Editorial &amp; Peer Review Workflow — {record.obrcId}
+              Repository Deposit Review &amp; Curation — {record.obrcId}
             </h2>
             <div className="flex flex-wrap items-center gap-2 mt-1">
               <StateBadge state={record.state} />

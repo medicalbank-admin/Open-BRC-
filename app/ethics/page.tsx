@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
-  title: 'Publication Ethics — OBRC',
-  description: 'Ethical standards for authors, reviewers, and editors at OBRC.',
+  title: 'Research Ethics & Integrity — OBRC',
+  description: 'Ethical standards for authors and repository curators at OBRC.',
 };
 
 export default function EthicsPage() {
   return (
-    <PolicyPageShell title="Publication Ethics">
+    <PolicyPageShell title="Research Ethics & Integrity">
       <p>
         OBRC follows established international standards for biomedical research integrity,
         including clear reporting of ethics approvals, funding sources, authorship
@@ -28,9 +28,9 @@ export default function EthicsPage() {
       </p>
       <h2>Conflicts of interest and misconduct</h2>
       <p>
-        Authors and reviewers must disclose financial and non-financial conflicts. Reports
-        of suspected fabrication, plagiarism, or duplicate deposit are reviewed directly by
-        the Editor-in-Chief and Senior Editorial Director.
+        Authors must disclose financial and non-financial conflicts. Reports of suspected
+        fabrication, plagiarism, or duplicate deposit are evaluated directly by the
+        repository curation leadership.
       </p>
     </PolicyPageShell>
   );

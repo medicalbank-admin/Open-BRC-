@@ -30,7 +30,7 @@ function SearchStripForm({ initialQuery }: { initialQuery: string }) {
         name="q"
         type="search"
         defaultValue={initialQuery}
-        placeholder="Search OBRC records"
+        placeholder="Search research manuscripts, protocols, and archived records"
         className="obrc-input flex-1 min-w-[200px] h-[36px] text-[14px]"
       />
       <button type="submit" className="obrc-btn h-[36px] px-5 font-bold">

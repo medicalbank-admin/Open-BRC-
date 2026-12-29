@@ -17,9 +17,10 @@ export default function CorrectionsPage() {
       </p>
       <h2>Versioning and amendments</h2>
       <p>
-        Material updates to Registered Protocols, Manuscripts, or Journal Publications
-        increment the record version number and record a dated summary note (<code>YYYY-MM-DD</code>)
-        visible in the record&apos;s Version history table.
+        Material updates to Registered Protocols, Manuscripts, or archived Journal
+        Publications (external) increment the record version number and record a dated
+        summary note (<code>YYYY-MM-DD</code>) visible in the record&apos;s Version history
+        table.
       </p>
       <h2>Withdrawals and takedown requests</h2>
       <p>

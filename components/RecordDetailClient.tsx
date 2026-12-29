@@ -29,7 +29,7 @@ interface RecordDetailClientProps {
 }
 
 export function RecordDetailClient({ obrcId }: RecordDetailClientProps) {
-  const { records, hydrated, role, user, showNotice } = useApp();
+  const { records, hydrated, user, showNotice } = useApp();
   const [affilExpanded, setAffilExpanded] = useState(false);
   const [citeOpen, setCiteOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -74,7 +74,6 @@ export function RecordDetailClient({ obrcId }: RecordDetailClientProps) {
     );
   }
 
-  const isStaff = role === 'admin' || role === 'editor';
   const isOwner = user && record.submittedByUserId === user.id;
   const citationLine = getCitationSourceLine(record);
   const recordUrl =
@@ -154,15 +153,6 @@ export function RecordDetailClient({ obrcId }: RecordDetailClientProps) {
               className="obrc-btn obrc-btn-sm"
             >
               Edit draft protocol
-            </Link>
-          )}
-          {isStaff && (
-            <Link
-              href={`/admin?edit=${encodeURIComponent(record.obrcId)}`}
-              prefetch={false}
-              className="obrc-btn obrc-btn-sm"
-            >
-              Manage in Admin
             </Link>
           )}
         </div>
@@ -477,8 +467,8 @@ export function RecordDetailClient({ obrcId }: RecordDetailClientProps) {
                 {record.state === 'journal_publication' && (
                   <>
                     <tr>
-                      <th>Journal</th>
-                      <td>{record.journalName || 'OBRC Journal of BioMedical Research'}</td>
+                      <th>External Journal</th>
+                      <td>{record.journalName || 'External Journal (archived record)'}</td>
                     </tr>
                     <tr>
                       <th>Citation</th>
@@ -580,14 +570,14 @@ export function RecordDetailClient({ obrcId }: RecordDetailClientProps) {
             )}
           </section>
 
-          {/* Peer review & editorial history (Manuscripts & Journal Publications) */}
+          {/* Deposit review & curation history (Manuscripts & external Journal Publications) */}
           {(record.state === 'manuscript' || record.state === 'journal_publication') && (
             <section aria-labelledby="peer-review-heading" className="mb-6">
               <h2
                 id="peer-review-heading"
                 className="text-[18px] font-bold text-[#1A1A1A] border-b border-[#D7DBE0] pb-1 mb-3"
               >
-                Peer review &amp; editorial history
+                Deposit review &amp; curation history
               </h2>
               <table className="obrc-table mb-3">
                 <tbody>
@@ -775,7 +765,7 @@ export function RecordDetailClient({ obrcId }: RecordDetailClientProps) {
             {(record.state === 'manuscript' || record.state === 'journal_publication') && (
               <li>
                 <a href="#peer-review-heading" className="obrc-link">
-                  Peer review history
+                  Deposit review history
                 </a>
               </li>
             )}

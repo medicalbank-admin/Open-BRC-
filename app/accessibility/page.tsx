@@ -24,7 +24,7 @@ export default function AccessibilityPage() {
         <li>Escape-key closing and focus management inside modals and dropdown menus</li>
       </ul>
       <p>
-        To report an accessibility barrier, please contact the editorial office via{' '}
+        To report an accessibility barrier, please contact the repository desk via{' '}
         <Link href="/contact" className="obrc-link">
           Contact OBRC
         </Link>

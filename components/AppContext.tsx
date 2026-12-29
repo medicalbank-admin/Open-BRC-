@@ -4,46 +4,148 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   AdminRecordInput,
   CreateProtocolInput,
-  DEMO_USERS,
   adminSaveRecord,
-  authenticateDemoUser,
+  authenticateAuthor,
+  authenticateStaff,
   createOrUpdateProtocol,
   loadAuditLogFromStorage,
+  loadAuthorSession,
   loadRecordsFromStorage,
-  loadSessionUser,
-  registerDemoUser,
+  loadStaffSession,
+  registerAuthor,
   resetDemoData,
   saveAuditLogToStorage,
+  saveAuthorSession,
   saveRecordsToStorage,
-  saveSessionUser,
+  saveStaffSession,
   updateEditorialWorkflow,
   updateRecordFiles,
 } from '@/lib/api';
+import {
+  SubmitRevisionInput,
+  adminAcceptSubmission,
+  adminAssignEditor,
+  adminInviteReviewer,
+  adminPublishSubmission,
+  adminRecordReviewerReport,
+  adminRejectSubmission,
+  adminRequestRevision,
+  createSubmissionDraft,
+  loadSubmissionsFromStorage,
+  resetSubmissionsStorage,
+  saveSubmissionsToStorage,
+  submitManuscript,
+  submitRevision,
+  updateSubmissionDraft,
+  withdrawSubmission,
+} from '@/lib/submissions-api';
+import {
+  AdvisorInput,
+  AmbassadorAppInput,
+  MembershipAppInput,
+  createAmbassadorApplication,
+  createMembershipApplication,
+  loadAdvisorsFromStorage,
+  loadAmbassadorAppsFromStorage,
+  loadAmbassadorsFromStorage,
+  loadMembersFromStorage,
+  loadMembershipAppsFromStorage,
+  resetCommunityStorage,
+  saveAdvisorsToStorage,
+  saveAmbassadorAppsToStorage,
+  saveAmbassadorsToStorage,
+  saveMembersToStorage,
+  saveMembershipAppsToStorage,
+  staffActivateAmbassador,
+  staffAddAmbassadorNote,
+  staffAddMembershipNote,
+  staffApproveAmbassadorApplication,
+  staffCreateAdvisor,
+  staffDeactivateAmbassador,
+  staffDeleteAdvisor,
+  staffPublishAdvisor,
+  staffPublishAmbassador,
+  staffRemoveAmbassador,
+  staffReorderAdvisor,
+  staffUnpublishAdvisor,
+  staffUnpublishAmbassador,
+  staffUpdateAdvisor,
+  staffUpdateAmbassador,
+  staffUpdateAmbassadorStatus,
+  staffUpdateMembershipStatus,
+  submitAdditionalInformation,
+  withdrawApplication,
+} from '@/lib/community-api';
 import { INITIAL_AUDIT_LOG, INITIAL_RECORDS } from '@/lib/mock-data';
 import {
+  INITIAL_ADVISORS,
+  INITIAL_AMBASSADORS,
+  INITIAL_AMBASSADOR_APPLICATIONS,
+  INITIAL_MEMBERS,
+  INITIAL_MEMBERSHIP_APPLICATIONS,
+} from '@/lib/mock-community';
+import { INITIAL_SUBMISSIONS } from '@/lib/mock-submissions';
+import {
+  Advisor,
+  Ambassador,
+  AmbassadorApplication,
+  ApplicationStatus,
   AuditLogEntry,
+  CommunityApplication,
   EditorialStatus,
+  Member,
+  MembershipApplication,
   ObrcRecord,
+  PublishSubmissionData,
   RecordFile,
   ReviewerAssignment,
+  Submission,
+  SubmissionReviewerAssignment,
   User,
   UserRole,
 } from '@/lib/types';
 
 interface AppContextValue {
   records: ObrcRecord[];
+  submissions: Submission[];
   auditLog: AuditLogEntry[];
+  members: Member[];
+  ambassadors: Ambassador[];
+  advisors: Advisor[];
+  membershipApplications: MembershipApplication[];
+  ambassadorApplications: AmbassadorApplication[];
+
+  // Public Author Session (role === 'author' | 'guest')
   user: User | null;
   role: UserRole;
+
+  // Separate Staff Session (role === 'admin' | 'editor' | null)
+  staffUser: User | null;
+  staffRole: 'admin' | 'editor' | null;
+
   hydrated: boolean;
   notice: string | null;
   showNotice: (message: string) => void;
   clearNotice: () => void;
-  setPreviewRole: (role: UserRole) => void;
+
+  // Author auth (author-only)
   login: (email: string, password: string) => User | null;
   signup: (name: string, email: string, affiliation?: string) => User;
   logout: () => void;
+
+  // Staff auth (separate session; unlinked /staff/access)
+  staffLogin: (email: string, password: string) => User | null;
+  staffLogout: () => void;
+
+  // Author operations
   saveProtocol: (input: CreateProtocolInput) => ObrcRecord;
+  startSubmissionDraft: () => Submission;
+  saveSubmissionDraft: (id: string, data: Partial<Submission>) => Submission;
+  finalizeManuscriptSubmission: (id: string) => Submission;
+  withdrawMySubmission: (id: string, reason?: string) => Submission;
+  submitAuthorRevision: (id: string, revisionData: SubmitRevisionInput) => Submission;
+
+  // Staff-only operations (enforced via staffUser session)
   saveAdminRecord: (input: AdminRecordInput) => ObrcRecord;
   updateWorkflow: (
     obrcId: string,
@@ -59,14 +161,106 @@ interface AppContextValue {
   ) => void;
   updateFiles: (obrcId: string, files: RecordFile[], note: string) => void;
   resetAllDemoData: () => void;
+
+  editorialAssignEditor: (id: string, editorId: string) => Submission;
+  editorialInviteReviewer: (
+    id: string,
+    reviewerData: {
+      reviewerName: string;
+      reviewerEmail: string;
+      affiliation: string;
+      dueDate: string;
+    }
+  ) => Submission;
+  editorialRecordReport: (
+    id: string,
+    reviewerId: string,
+    report: {
+      reportText: string;
+      recommendation: 'Accept' | 'Minor Revision' | 'Major Revision' | 'Reject';
+      status?: SubmissionReviewerAssignment['status'];
+    }
+  ) => Submission;
+  editorialRequestRevision: (
+    id: string,
+    letter: string,
+    dueDate: string,
+    revisionType: 'Minor Revision' | 'Major Revision'
+  ) => Submission;
+  editorialAccept: (id: string, letter: string) => Submission;
+  editorialReject: (
+    id: string,
+    letter: string,
+    decisionType: 'Reject' | 'Desk Reject'
+  ) => Submission;
+  editorialPublish: (
+    id: string,
+    publicationData: PublishSubmissionData
+  ) => { submission: Submission; record: ObrcRecord };
+
+  // Community — Author operations
+  saveMembershipApplication: (
+    data: MembershipAppInput,
+    submitNow: boolean,
+    existingId?: string
+  ) => MembershipApplication;
+  saveAmbassadorApplication: (
+    data: AmbassadorAppInput,
+    submitNow: boolean,
+    existingId?: string
+  ) => AmbassadorApplication;
+  withdrawMyCommunityApplication: (id: string, reason?: string) => CommunityApplication;
+  submitMyApplicationInfo: (id: string, responseText: string) => CommunityApplication;
+
+  // Community — Staff-only operations (enforced via staffUser session)
+  staffUpdateMemStatus: (id: string, status: ApplicationStatus, note: string) => MembershipApplication;
+  staffAddMemNote: (id: string, note: string) => MembershipApplication;
+  staffUpdateAmbStatus: (id: string, status: ApplicationStatus, note: string) => AmbassadorApplication;
+  staffAddAmbNote: (id: string, note: string) => AmbassadorApplication;
+  staffApproveAmbassadorApp: (id: string, note: string) => {
+    application: AmbassadorApplication;
+    ambassador: Ambassador;
+  };
+  staffEditAmbassador: (id: string, updates: Partial<Ambassador>) => Ambassador;
+  staffPublishAmb: (id: string) => Ambassador;
+  staffUnpublishAmbassadorProfile: (id: string) => Ambassador;
+  staffActivateAmb: (id: string) => Ambassador;
+  staffDeactivateAmb: (id: string) => Ambassador;
+  staffRemoveAmbassadorProfile: (id: string) => void;
+  staffAddAdvisor: (data: AdvisorInput) => Advisor;
+  staffEditAdvisor: (id: string, data: Partial<Advisor>) => Advisor;
+  staffPublishAdvisorEntry: (id: string) => Advisor;
+  staffUnpublishAdvisorEntry: (id: string) => Advisor;
+  staffRemoveAdvisorEntry: (id: string) => void;
+  staffMoveAdvisorOrder: (id: string, direction: 'up' | 'down') => void;
+
+  // Back-compat helpers
+  staffUpdateCommunityAppStatus: (
+    id: string,
+    status: ApplicationStatus,
+    note: string,
+    visibleToApplicant: boolean
+  ) => CommunityApplication;
+  staffSavePublishedAmbassador: (id: string, updates: Partial<Ambassador>) => Ambassador;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [records, setRecords] = useState<ObrcRecord[]>(INITIAL_RECORDS);
+  const [submissions, setSubmissions] = useState<Submission[]>(INITIAL_SUBMISSIONS);
   const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOG);
+  const [members, setMembers] = useState<Member[]>(INITIAL_MEMBERS);
+  const [ambassadors, setAmbassadors] = useState<Ambassador[]>(INITIAL_AMBASSADORS);
+  const [advisors, setAdvisors] = useState<Advisor[]>(INITIAL_ADVISORS);
+  const [membershipApplications, setMembershipApplications] = useState<MembershipApplication[]>(
+    INITIAL_MEMBERSHIP_APPLICATIONS
+  );
+  const [ambassadorApplications, setAmbassadorApplications] = useState<AmbassadorApplication[]>(
+    INITIAL_AMBASSADOR_APPLICATIONS
+  );
   const [user, setUser] = useState<User | null>(null);
+  const [staffUser, setStaffUser] = useState<User | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -75,8 +269,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     queueMicrotask(() => {
       if (!active) return;
       setRecords(loadRecordsFromStorage());
+      setSubmissions(loadSubmissionsFromStorage());
       setAuditLog(loadAuditLogFromStorage());
-      setUser(loadSessionUser());
+      setMembers(loadMembersFromStorage());
+      setAmbassadors(loadAmbassadorsFromStorage());
+      setAdvisors(loadAdvisorsFromStorage());
+      setMembershipApplications(loadMembershipAppsFromStorage());
+      setAmbassadorApplications(loadAmbassadorAppsFromStorage());
+      setUser(loadAuthorSession());
+      setStaffUser(loadStaffSession());
       setHydrated(true);
     });
     return () => {
@@ -98,74 +299,154 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(t);
   }, [notice]);
 
-  const setPreviewRole = useCallback(
-    (nextRole: UserRole) => {
-      if (nextRole === 'guest') {
-        setUser(null);
-        saveSessionUser(null);
-        showNotice('Viewing as Guest (unauthenticated).');
-        return;
-      }
-      const nextUser = DEMO_USERS[nextRole];
-      setUser(nextUser);
-      saveSessionUser(nextUser);
-      showNotice(`Viewing as ${nextUser.name} (${nextRole}).`);
-    },
-    [showNotice]
-  );
+  const appendAudit = useCallback((entry: AuditLogEntry) => {
+    setAuditLog((prev) => {
+      const next = [entry, ...prev];
+      saveAuditLogToStorage(next);
+      return next;
+    });
+  }, []);
 
+  // ===================== PUBLIC AUTHOR AUTH =====================
   const login = useCallback((email: string, password: string) => {
-    const authUser = authenticateDemoUser(email, password);
-    if (authUser) {
+    const authUser = authenticateAuthor(email, password);
+    if (authUser && authUser.role === 'author') {
       setUser(authUser);
-      saveSessionUser(authUser);
+      saveAuthorSession(authUser);
+      return authUser;
     }
-    return authUser;
+    return null;
   }, []);
 
   const signup = useCallback((name: string, email: string, affiliation?: string) => {
-    const created = registerDemoUser(name, email, affiliation);
+    const created = registerAuthor(name, email, affiliation);
     setUser(created);
-    saveSessionUser(created);
+    saveAuthorSession(created);
     return created;
   }, []);
 
   const logout = useCallback(() => {
     setUser(null);
-    saveSessionUser(null);
+    saveAuthorSession(null);
     showNotice('You have been signed out.');
   }, [showNotice]);
 
+  // ===================== SEPARATE STAFF AUTH =====================
+  const staffLogin = useCallback((email: string, password: string) => {
+    const staff = authenticateStaff(email, password);
+    if (staff && (staff.role === 'admin' || staff.role === 'editor')) {
+      setStaffUser(staff);
+      saveStaffSession(staff);
+      return staff;
+    }
+    return null;
+  }, []);
+
+  const staffLogout = useCallback(() => {
+    setStaffUser(null);
+    saveStaffSession(null);
+    showNotice('Staff session ended.');
+  }, [showNotice]);
+
+  // ===================== AUTHOR OPERATIONS =====================
   const saveProtocol = useCallback(
     (input: CreateProtocolInput) => {
-      if (!user) {
-        throw new Error('You must be logged in to register a protocol.');
+      if (!user || user.role !== 'author') {
+        throw new Error('You must sign in as an author to register a protocol.');
       }
       const res = createOrUpdateProtocol(records, input, user);
       setRecords(res.records);
       saveRecordsToStorage(res.records);
-      const nextLog = [res.auditEntry, ...auditLog];
-      setAuditLog(nextLog);
-      saveAuditLogToStorage(nextLog);
+      appendAudit(res.auditEntry);
       return res.record;
     },
-    [records, auditLog, user]
+    [records, user, appendAudit]
   );
+
+  const startSubmissionDraft = useCallback(() => {
+    if (!user || user.role !== 'author') {
+      throw new Error('You must sign in as an author to submit a manuscript.');
+    }
+    const res = createSubmissionDraft(submissions, user);
+    setSubmissions(res.submissions);
+    saveSubmissionsToStorage(res.submissions);
+    appendAudit(res.auditEntry);
+    return res.submission;
+  }, [submissions, user, appendAudit]);
+
+  const saveSubmissionDraft = useCallback(
+    (id: string, data: Partial<Submission>) => {
+      if (!user || user.role !== 'author') {
+        throw new Error('Author authentication required.');
+      }
+      const res = updateSubmissionDraft(submissions, id, data, user);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      return res.submission;
+    },
+    [submissions, user]
+  );
+
+  const finalizeManuscriptSubmission = useCallback(
+    (id: string) => {
+      if (!user || user.role !== 'author') {
+        throw new Error('Author authentication required.');
+      }
+      const res = submitManuscript(submissions, id, user);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      appendAudit(res.auditEntry);
+      return res.submission;
+    },
+    [submissions, user, appendAudit]
+  );
+
+  const withdrawMySubmission = useCallback(
+    (id: string, reason?: string) => {
+      if (!user || user.role !== 'author') {
+        throw new Error('Author authentication required.');
+      }
+      const res = withdrawSubmission(submissions, id, user, reason);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      appendAudit(res.auditEntry);
+      return res.submission;
+    },
+    [submissions, user, appendAudit]
+  );
+
+  const submitAuthorRevision = useCallback(
+    (id: string, revisionData: SubmitRevisionInput) => {
+      if (!user || user.role !== 'author') {
+        throw new Error('Author authentication required.');
+      }
+      const res = submitRevision(submissions, id, revisionData, user);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      appendAudit(res.auditEntry);
+      return res.submission;
+    },
+    [submissions, user, appendAudit]
+  );
+
+  // ===================== STAFF-ONLY OPERATIONS =====================
+  const requireStaff = useCallback((): User => {
+    if (!staffUser || (staffUser.role !== 'admin' && staffUser.role !== 'editor')) {
+      throw new Error('Staff authorization required.');
+    }
+    return staffUser;
+  }, [staffUser]);
 
   const saveAdminRecord = useCallback(
     (input: AdminRecordInput) => {
-      if (!user || (user.role !== 'admin' && user.role !== 'editor')) {
-        throw new Error('Editorial or administrator role required.');
-      }
-      const res = adminSaveRecord(records, input, user);
+      const actor = requireStaff();
+      const res = adminSaveRecord(records, input, actor);
       setRecords(res.records);
       saveRecordsToStorage(res.records);
-      const nextLog = [res.auditEntry, ...auditLog];
-      setAuditLog(nextLog);
-      saveAuditLogToStorage(nextLog);
+      appendAudit(res.auditEntry);
       return res.record;
     },
-    [records, auditLog, user]
+    [records, requireStaff, appendAudit]
   );
 
   const updateWorkflow = useCallback(
@@ -181,61 +462,563 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         versionNote?: string;
       }
     ) => {
-      if (!user || (user.role !== 'admin' && user.role !== 'editor')) {
-        throw new Error('Editorial or administrator role required.');
-      }
-      const res = updateEditorialWorkflow(records, obrcId, updates, user);
+      const actor = requireStaff();
+      const res = updateEditorialWorkflow(records, obrcId, updates, actor);
       setRecords(res.records);
       saveRecordsToStorage(res.records);
-      const nextLog = [res.auditEntry, ...auditLog];
-      setAuditLog(nextLog);
-      saveAuditLogToStorage(nextLog);
+      appendAudit(res.auditEntry);
     },
-    [records, auditLog, user]
+    [records, requireStaff, appendAudit]
   );
 
   const updateFiles = useCallback(
     (obrcId: string, files: RecordFile[], note: string) => {
-      if (!user) throw new Error('Authentication required.');
-      const res = updateRecordFiles(records, obrcId, files, user, note);
+      const actor = staffUser || user;
+      if (!actor) throw new Error('Authentication required.');
+      const res = updateRecordFiles(records, obrcId, files, actor, note);
       setRecords(res.records);
       saveRecordsToStorage(res.records);
-      const nextLog = [res.auditEntry, ...auditLog];
-      setAuditLog(nextLog);
-      saveAuditLogToStorage(nextLog);
+      appendAudit(res.auditEntry);
     },
-    [records, auditLog, user]
+    [records, staffUser, user, appendAudit]
+  );
+
+  const editorialAssignEditor = useCallback(
+    (id: string, editorId: string) => {
+      const actor = requireStaff();
+      const res = adminAssignEditor(submissions, id, editorId, actor);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      appendAudit(res.auditEntry);
+      return res.submission;
+    },
+    [submissions, requireStaff, appendAudit]
+  );
+
+  const editorialInviteReviewer = useCallback(
+    (
+      id: string,
+      reviewerData: {
+        reviewerName: string;
+        reviewerEmail: string;
+        affiliation: string;
+        dueDate: string;
+      }
+    ) => {
+      const actor = requireStaff();
+      const res = adminInviteReviewer(submissions, id, reviewerData, actor);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      appendAudit(res.auditEntry);
+      return res.submission;
+    },
+    [submissions, requireStaff, appendAudit]
+  );
+
+  const editorialRecordReport = useCallback(
+    (
+      id: string,
+      reviewerId: string,
+      report: {
+        reportText: string;
+        recommendation: 'Accept' | 'Minor Revision' | 'Major Revision' | 'Reject';
+        status?: SubmissionReviewerAssignment['status'];
+      }
+    ) => {
+      const actor = requireStaff();
+      const res = adminRecordReviewerReport(submissions, id, reviewerId, report, actor);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      appendAudit(res.auditEntry);
+      return res.submission;
+    },
+    [submissions, requireStaff, appendAudit]
+  );
+
+  const editorialRequestRevision = useCallback(
+    (
+      id: string,
+      letter: string,
+      dueDate: string,
+      revisionType: 'Minor Revision' | 'Major Revision'
+    ) => {
+      const actor = requireStaff();
+      const res = adminRequestRevision(submissions, id, letter, dueDate, revisionType, actor);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      appendAudit(res.auditEntry);
+      return res.submission;
+    },
+    [submissions, requireStaff, appendAudit]
+  );
+
+  const editorialAccept = useCallback(
+    (id: string, letter: string) => {
+      const actor = requireStaff();
+      const res = adminAcceptSubmission(submissions, id, letter, actor);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      appendAudit(res.auditEntry);
+      return res.submission;
+    },
+    [submissions, requireStaff, appendAudit]
+  );
+
+  const editorialReject = useCallback(
+    (id: string, letter: string, decisionType: 'Reject' | 'Desk Reject') => {
+      const actor = requireStaff();
+      const res = adminRejectSubmission(submissions, id, letter, decisionType, actor);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      appendAudit(res.auditEntry);
+      return res.submission;
+    },
+    [submissions, requireStaff, appendAudit]
+  );
+
+  const editorialPublish = useCallback(
+    (id: string, publicationData: PublishSubmissionData) => {
+      const actor = requireStaff();
+      const res = adminPublishSubmission(submissions, records, id, publicationData, actor);
+      setSubmissions(res.submissions);
+      saveSubmissionsToStorage(res.submissions);
+      setRecords(res.records);
+      saveRecordsToStorage(res.records);
+      appendAudit(res.auditEntry);
+      return { submission: res.submission, record: res.record };
+    },
+    [submissions, records, requireStaff, appendAudit]
+  );
+
+  // ===================== COMMUNITY: AUTHOR OPERATIONS =====================
+  const saveMembershipApplication = useCallback(
+    (data: MembershipAppInput, submitNow: boolean, existingId?: string) => {
+      if (!user || user.role !== 'author') {
+        throw new Error('Author sign in is required to apply for membership.');
+      }
+      const res = createMembershipApplication(
+        membershipApplications,
+        user,
+        data,
+        submitNow,
+        existingId
+      );
+      setMembershipApplications(res.applications);
+      saveMembershipAppsToStorage(res.applications);
+      if (res.auditEntry) appendAudit(res.auditEntry);
+      return res.application;
+    },
+    [membershipApplications, user, appendAudit]
+  );
+
+  const saveAmbassadorApplication = useCallback(
+    (data: AmbassadorAppInput, submitNow: boolean, existingId?: string) => {
+      if (!user || user.role !== 'author') {
+        throw new Error('Author sign in is required to apply to become an OBRC Ambassador.');
+      }
+      const res = createAmbassadorApplication(
+        ambassadorApplications,
+        user,
+        data,
+        submitNow,
+        existingId
+      );
+      setAmbassadorApplications(res.applications);
+      saveAmbassadorAppsToStorage(res.applications);
+      if (res.auditEntry) appendAudit(res.auditEntry);
+      return res.application;
+    },
+    [ambassadorApplications, user, appendAudit]
+  );
+
+  const withdrawMyCommunityApplication = useCallback(
+    (id: string, reason?: string) => {
+      if (!user || user.role !== 'author') {
+        throw new Error('Author sign in is required.');
+      }
+      const res = withdrawApplication(
+        membershipApplications,
+        ambassadorApplications,
+        id,
+        user,
+        reason
+      );
+      setMembershipApplications(res.membershipApplications);
+      saveMembershipAppsToStorage(res.membershipApplications);
+      setAmbassadorApplications(res.ambassadorApplications);
+      saveAmbassadorAppsToStorage(res.ambassadorApplications);
+      appendAudit(res.auditEntry);
+      return res.application;
+    },
+    [membershipApplications, ambassadorApplications, user, appendAudit]
+  );
+
+  const submitMyApplicationInfo = useCallback(
+    (id: string, responseText: string) => {
+      if (!user || user.role !== 'author') {
+        throw new Error('Author sign in is required.');
+      }
+      const res = submitAdditionalInformation(
+        membershipApplications,
+        ambassadorApplications,
+        id,
+        user,
+        responseText
+      );
+      setMembershipApplications(res.membershipApplications);
+      saveMembershipAppsToStorage(res.membershipApplications);
+      setAmbassadorApplications(res.ambassadorApplications);
+      saveAmbassadorAppsToStorage(res.ambassadorApplications);
+      appendAudit(res.auditEntry);
+      return res.application;
+    },
+    [membershipApplications, ambassadorApplications, user, appendAudit]
+  );
+
+  // ===================== COMMUNITY: STAFF-ONLY OPERATIONS =====================
+  const staffUpdateMemStatus = useCallback(
+    (id: string, status: ApplicationStatus, note: string) => {
+      const actor = requireStaff();
+      const res = staffUpdateMembershipStatus(
+        membershipApplications,
+        members,
+        id,
+        status,
+        note,
+        actor
+      );
+      setMembershipApplications(res.applications);
+      saveMembershipAppsToStorage(res.applications);
+      setMembers(res.members);
+      saveMembersToStorage(res.members);
+      appendAudit(res.auditEntry);
+      return res.application;
+    },
+    [membershipApplications, members, requireStaff, appendAudit]
+  );
+
+  const staffAddMemNote = useCallback(
+    (id: string, note: string) => {
+      const actor = requireStaff();
+      const res = staffAddMembershipNote(membershipApplications, id, note, actor);
+      setMembershipApplications(res.applications);
+      saveMembershipAppsToStorage(res.applications);
+      appendAudit(res.auditEntry);
+      return res.application;
+    },
+    [membershipApplications, requireStaff, appendAudit]
+  );
+
+  const staffUpdateAmbStatus = useCallback(
+    (id: string, status: ApplicationStatus, note: string) => {
+      const actor = requireStaff();
+      const res = staffUpdateAmbassadorStatus(ambassadorApplications, id, status, note, actor);
+      setAmbassadorApplications(res.applications);
+      saveAmbassadorAppsToStorage(res.applications);
+      appendAudit(res.auditEntry);
+      return res.application;
+    },
+    [ambassadorApplications, requireStaff, appendAudit]
+  );
+
+  const staffAddAmbNote = useCallback(
+    (id: string, note: string) => {
+      const actor = requireStaff();
+      const res = staffAddAmbassadorNote(ambassadorApplications, id, note, actor);
+      setAmbassadorApplications(res.applications);
+      saveAmbassadorAppsToStorage(res.applications);
+      appendAudit(res.auditEntry);
+      return res.application;
+    },
+    [ambassadorApplications, requireStaff, appendAudit]
+  );
+
+  const staffUpdateCommunityAppStatus = useCallback(
+    (id: string, status: ApplicationStatus, note: string, visibleToApplicant: boolean) => {
+      const isMem = membershipApplications.some((a) => a.id === id || a.applicationId === id);
+      if (isMem) {
+        if (!visibleToApplicant && note.trim()) {
+          staffAddMemNote(id, note);
+          return staffUpdateMemStatus(id, status, '');
+        }
+        return staffUpdateMemStatus(id, status, note);
+      }
+      if (!visibleToApplicant && note.trim()) {
+        staffAddAmbNote(id, note);
+        return staffUpdateAmbStatus(id, status, '');
+      }
+      return staffUpdateAmbStatus(id, status, note);
+    },
+    [membershipApplications, staffAddMemNote, staffUpdateMemStatus, staffAddAmbNote, staffUpdateAmbStatus]
+  );
+
+  const staffApproveAmbassadorApp = useCallback(
+    (id: string, note: string) => {
+      const actor = requireStaff();
+      const res = staffApproveAmbassadorApplication(
+        ambassadorApplications,
+        ambassadors,
+        id,
+        note,
+        actor
+      );
+      setAmbassadorApplications(res.ambassadorApplications);
+      saveAmbassadorAppsToStorage(res.ambassadorApplications);
+      setAmbassadors(res.ambassadors);
+      saveAmbassadorsToStorage(res.ambassadors);
+      appendAudit(res.auditEntry);
+      return { application: res.application, ambassador: res.ambassador };
+    },
+    [ambassadorApplications, ambassadors, requireStaff, appendAudit]
+  );
+
+  const staffEditAmbassador = useCallback(
+    (id: string, updates: Partial<Ambassador>) => {
+      const actor = requireStaff();
+      const res = staffUpdateAmbassador(ambassadors, id, updates, actor);
+      setAmbassadors(res.ambassadors);
+      saveAmbassadorsToStorage(res.ambassadors);
+      appendAudit(res.auditEntry);
+      return res.ambassador;
+    },
+    [ambassadors, requireStaff, appendAudit]
+  );
+
+  const staffPublishAmb = useCallback(
+    (id: string) => {
+      const actor = requireStaff();
+      const res = staffPublishAmbassador(ambassadors, id, actor);
+      setAmbassadors(res.ambassadors);
+      saveAmbassadorsToStorage(res.ambassadors);
+      appendAudit(res.auditEntry);
+      return res.ambassador;
+    },
+    [ambassadors, requireStaff, appendAudit]
+  );
+
+  const staffSavePublishedAmbassador = useCallback(
+    (id: string, updates: Partial<Ambassador>) => {
+      const actor = requireStaff();
+      const updated = staffUpdateAmbassador(ambassadors, id, updates, actor);
+      let nextList = updated.ambassadors;
+      let finalAmb = updated.ambassador;
+      appendAudit(updated.auditEntry);
+      if (updates.published === true && !ambassadors.find((a) => a.id === id)?.published) {
+        const pub = staffPublishAmbassador(nextList, id, actor);
+        nextList = pub.ambassadors;
+        finalAmb = pub.ambassador;
+        appendAudit(pub.auditEntry);
+      }
+      setAmbassadors(nextList);
+      saveAmbassadorsToStorage(nextList);
+      return finalAmb;
+    },
+    [ambassadors, requireStaff, appendAudit]
+  );
+
+  const staffUnpublishAmbassadorProfile = useCallback(
+    (id: string) => {
+      const actor = requireStaff();
+      const res = staffUnpublishAmbassador(ambassadors, id, actor);
+      setAmbassadors(res.ambassadors);
+      saveAmbassadorsToStorage(res.ambassadors);
+      appendAudit(res.auditEntry);
+      return res.ambassador;
+    },
+    [ambassadors, requireStaff, appendAudit]
+  );
+
+  const staffActivateAmb = useCallback(
+    (id: string) => {
+      const actor = requireStaff();
+      const res = staffActivateAmbassador(ambassadors, id, actor);
+      setAmbassadors(res.ambassadors);
+      saveAmbassadorsToStorage(res.ambassadors);
+      appendAudit(res.auditEntry);
+      return res.ambassador;
+    },
+    [ambassadors, requireStaff, appendAudit]
+  );
+
+  const staffDeactivateAmb = useCallback(
+    (id: string) => {
+      const actor = requireStaff();
+      const res = staffDeactivateAmbassador(ambassadors, id, actor);
+      setAmbassadors(res.ambassadors);
+      saveAmbassadorsToStorage(res.ambassadors);
+      appendAudit(res.auditEntry);
+      return res.ambassador;
+    },
+    [ambassadors, requireStaff, appendAudit]
+  );
+
+  const staffRemoveAmbassadorProfile = useCallback(
+    (id: string) => {
+      const actor = requireStaff();
+      const res = staffRemoveAmbassador(ambassadors, id, actor);
+      setAmbassadors(res.ambassadors);
+      saveAmbassadorsToStorage(res.ambassadors);
+      appendAudit(res.auditEntry);
+    },
+    [ambassadors, requireStaff, appendAudit]
+  );
+
+  const staffAddAdvisor = useCallback(
+    (data: AdvisorInput) => {
+      const actor = requireStaff();
+      const res = staffCreateAdvisor(advisors, data, actor);
+      setAdvisors(res.advisors);
+      saveAdvisorsToStorage(res.advisors);
+      appendAudit(res.auditEntry);
+      return res.advisor;
+    },
+    [advisors, requireStaff, appendAudit]
+  );
+
+  const staffEditAdvisor = useCallback(
+    (id: string, data: Partial<Advisor>) => {
+      const actor = requireStaff();
+      const res = staffUpdateAdvisor(advisors, id, data, actor);
+      setAdvisors(res.advisors);
+      saveAdvisorsToStorage(res.advisors);
+      appendAudit(res.auditEntry);
+      return res.advisor;
+    },
+    [advisors, requireStaff, appendAudit]
+  );
+
+  const staffPublishAdvisorEntry = useCallback(
+    (id: string) => {
+      const actor = requireStaff();
+      const res = staffPublishAdvisor(advisors, id, actor);
+      setAdvisors(res.advisors);
+      saveAdvisorsToStorage(res.advisors);
+      appendAudit(res.auditEntry);
+      return res.advisor;
+    },
+    [advisors, requireStaff, appendAudit]
+  );
+
+  const staffUnpublishAdvisorEntry = useCallback(
+    (id: string) => {
+      const actor = requireStaff();
+      const res = staffUnpublishAdvisor(advisors, id, actor);
+      setAdvisors(res.advisors);
+      saveAdvisorsToStorage(res.advisors);
+      appendAudit(res.auditEntry);
+      return res.advisor;
+    },
+    [advisors, requireStaff, appendAudit]
+  );
+
+  const staffRemoveAdvisorEntry = useCallback(
+    (id: string) => {
+      const actor = requireStaff();
+      const res = staffDeleteAdvisor(advisors, id, actor);
+      setAdvisors(res.advisors);
+      saveAdvisorsToStorage(res.advisors);
+      appendAudit(res.auditEntry);
+    },
+    [advisors, requireStaff, appendAudit]
+  );
+
+  const staffMoveAdvisorOrder = useCallback(
+    (id: string, direction: 'up' | 'down') => {
+      const actor = requireStaff();
+      const res = staffReorderAdvisor(advisors, id, direction, actor);
+      setAdvisors(res.advisors);
+      saveAdvisorsToStorage(res.advisors);
+      if (res.auditEntry) appendAudit(res.auditEntry);
+    },
+    [advisors, requireStaff, appendAudit]
   );
 
   const resetAllDemoData = useCallback(() => {
+    requireStaff();
     const res = resetDemoData();
+    const subs = resetSubmissionsStorage();
+    const comm = resetCommunityStorage();
     setRecords(res.records);
+    setSubmissions(subs);
     setAuditLog(res.auditLog);
-    showNotice('Demo repository data reset to default records.');
-  }, [showNotice]);
+    setMembers(comm.members);
+    setAmbassadors(comm.ambassadors);
+    setAdvisors(comm.advisors);
+    setMembershipApplications(comm.membershipApplications);
+    setAmbassadorApplications(comm.ambassadorApplications);
+    showNotice('Demo repository, submission, and community data reset to defaults.');
+  }, [requireStaff, showNotice]);
 
-  const role: UserRole = user ? user.role : 'guest';
+  const role: UserRole = user ? 'author' : 'guest';
+  const staffRole: 'admin' | 'editor' | null =
+    staffUser && (staffUser.role === 'admin' || staffUser.role === 'editor')
+      ? staffUser.role
+      : null;
 
   return (
     <AppContext.Provider
       value={{
         records,
+        submissions,
         auditLog,
+        members,
+        ambassadors,
+        advisors,
+        membershipApplications,
+        ambassadorApplications,
         user,
         role,
+        staffUser,
+        staffRole,
         hydrated,
         notice,
         showNotice,
         clearNotice,
-        setPreviewRole,
         login,
         signup,
         logout,
+        staffLogin,
+        staffLogout,
         saveProtocol,
         saveAdminRecord,
         updateWorkflow,
         updateFiles,
         resetAllDemoData,
+        startSubmissionDraft,
+        saveSubmissionDraft,
+        finalizeManuscriptSubmission,
+        withdrawMySubmission,
+        submitAuthorRevision,
+        editorialAssignEditor,
+        editorialInviteReviewer,
+        editorialRecordReport,
+        editorialRequestRevision,
+        editorialAccept,
+        editorialReject,
+        editorialPublish,
+        saveMembershipApplication,
+        saveAmbassadorApplication,
+        withdrawMyCommunityApplication,
+        submitMyApplicationInfo,
+        staffUpdateMemStatus,
+        staffAddMemNote,
+        staffUpdateAmbStatus,
+        staffAddAmbNote,
+        staffApproveAmbassadorApp,
+        staffEditAmbassador,
+        staffPublishAmb,
+        staffUnpublishAmbassadorProfile,
+        staffActivateAmb,
+        staffDeactivateAmb,
+        staffRemoveAmbassadorProfile,
+        staffAddAdvisor,
+        staffEditAdvisor,
+        staffPublishAdvisorEntry,
+        staffUnpublishAdvisorEntry,
+        staffRemoveAdvisorEntry,
+        staffMoveAdvisorOrder,
+        staffUpdateCommunityAppStatus,
+        staffSavePublishedAmbassador,
       }}
     >
       {children}

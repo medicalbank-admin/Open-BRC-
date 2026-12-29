@@ -12,7 +12,7 @@ export default function SearchPage() {
     <Suspense fallback={<div className="obrc-container py-8 text-[14px] text-[#555555]">Loading search…</div>}>
       <RepositoryBrowser
         title="Search OBRC Records"
-        introText="Use the search box above or narrow results using the left filter rail by record state, publication date, DOI, attached files, or peer review report availability."
+        introText="Use the search box above or narrow results using the left filter rail by record state, publication date, DOI, attached files, or deposit review summary availability."
       />
     </Suspense>
   );

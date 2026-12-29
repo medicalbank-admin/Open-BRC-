@@ -1,4 +1,4 @@
-import { DEMO_USERS, INITIAL_AUDIT_LOG, INITIAL_RECORDS } from './mock-data';
+import { DEMO_USERS, INITIAL_AUDIT_LOG, INITIAL_RECORDS, STAFF_CREDENTIALS } from './mock-data';
 import {
   AuditLogEntry,
   Author,
@@ -17,6 +17,7 @@ const STORAGE_KEYS = {
   records: 'obrc_records_v1',
   auditLog: 'obrc_audit_log_v1',
   sessionUser: 'obrc_session_user_v1',
+  staffSession: 'obrc_staff_session_v1',
   registeredUsers: 'obrc_registered_users_v1',
 };
 
@@ -67,25 +68,61 @@ export function saveAuditLogToStorage(entries: AuditLogEntry[]): void {
   window.localStorage.setItem(STORAGE_KEYS.auditLog, JSON.stringify(entries));
 }
 
-export function loadSessionUser(): User | null {
+function normalizeAuthorRole(raw: User | null): User | null {
+  if (!raw) return null;
+  // Never allow staff roles inside public author session storage
+  if (raw.role === 'admin' || raw.role === 'editor') return null;
+  return { ...raw, role: 'author' };
+}
+
+export function loadAuthorSession(): User | null {
   if (!isBrowser()) return null;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEYS.sessionUser);
     if (!raw) return null;
-    return JSON.parse(raw) as User;
+    const parsed = JSON.parse(raw) as User;
+    return normalizeAuthorRole(parsed);
   } catch {
     return null;
   }
 }
 
-export function saveSessionUser(user: User | null): void {
+export function saveAuthorSession(user: User | null): void {
   if (!isBrowser()) return;
-  if (user) {
+  if (user && user.role === 'author') {
     window.localStorage.setItem(STORAGE_KEYS.sessionUser, JSON.stringify(user));
   } else {
     window.localStorage.removeItem(STORAGE_KEYS.sessionUser);
   }
 }
+
+export function loadStaffSession(): User | null {
+  if (!isBrowser()) return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.staffSession);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as User;
+    if (parsed && (parsed.role === 'admin' || parsed.role === 'editor')) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStaffSession(staff: User | null): void {
+  if (!isBrowser()) return;
+  if (staff && (staff.role === 'admin' || staff.role === 'editor')) {
+    window.localStorage.setItem(STORAGE_KEYS.staffSession, JSON.stringify(staff));
+  } else {
+    window.localStorage.removeItem(STORAGE_KEYS.staffSession);
+  }
+}
+
+// Legacy aliases kept for clarity
+export const loadSessionUser = loadAuthorSession;
+export const saveSessionUser = saveAuthorSession;
 
 export function resetDemoData(): { records: ObrcRecord[]; auditLog: AuditLogEntry[] } {
   saveRecordsToStorage(INITIAL_RECORDS);
@@ -523,6 +560,9 @@ export function updateEditorialWorkflow(
   },
   actor: User
 ): { records: ObrcRecord[]; auditEntry: AuditLogEntry } {
+  if (!actor || (actor.role !== 'admin' && actor.role !== 'editor')) {
+    throw new Error('Staff authorization required.');
+  }
   const today = todayIso();
   const target = records.find((r) => r.obrcId === obrcId);
   if (!target) throw new Error(`Record ${obrcId} not found.`);
@@ -618,6 +658,15 @@ export function updateRecordFiles(
   actor: User,
   note: string
 ): { records: ObrcRecord[]; auditEntry: AuditLogEntry } {
+  const target = records.find((r) => r.obrcId === obrcId);
+  if (!target) throw new Error(`Record ${obrcId} not found.`);
+  if (
+    target.state !== 'protocol' &&
+    actor.role !== 'admin' &&
+    actor.role !== 'editor'
+  ) {
+    throw new Error('Staff authorization required to modify repository record files.');
+  }
   const today = todayIso();
   const next = records.map((r) =>
     r.obrcId === obrcId ? { ...r, files, updatedAt: today } : r
@@ -636,13 +685,24 @@ export function updateRecordFiles(
   };
 }
 
-export function authenticateDemoUser(email: string, password: string): User | null {
+/**
+ * Public Author Sign-In.
+ * Strictly accepts author accounts only. Rejects staff emails silently with null
+ * so the public login UI displays a generic "Invalid email or password" error
+ * and never reveals that a staff portal exists.
+ */
+export function authenticateAuthor(email: string, password: string): User | null {
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanEmail || !password.trim()) return null;
 
-  if (cleanEmail === DEMO_USERS.admin.email.toLowerCase()) return DEMO_USERS.admin;
-  if (cleanEmail === DEMO_USERS.editor.email.toLowerCase()) return DEMO_USERS.editor;
-  if (cleanEmail === DEMO_USERS.user.email.toLowerCase()) return DEMO_USERS.user;
+  // Reject staff accounts on the public author portal
+  if (cleanEmail in STAFF_CREDENTIALS) {
+    return null;
+  }
+
+  if (cleanEmail === DEMO_USERS.author.email.toLowerCase()) {
+    return DEMO_USERS.author;
+  }
 
   if (isBrowser()) {
     try {
@@ -650,29 +710,52 @@ export function authenticateDemoUser(email: string, password: string): User | nu
       if (raw) {
         const list = JSON.parse(raw) as User[];
         const found = list.find((u) => u.email.toLowerCase() === cleanEmail);
-        if (found) return found;
+        if (found) return { ...found, role: 'author' };
       }
     } catch {
       // ignore parse errors
     }
   }
-  // Allow realistic frontend demo login for any valid email
+  // Allow frontend demo login for any non-staff email as role "author" only
   const derivedName = cleanEmail.split('@')[0].replace(/[._-]+/g, ' ');
   return {
     id: `usr-${Date.now()}`,
     name: derivedName.replace(/\b\w/g, (c) => c.toUpperCase()),
     email: cleanEmail,
-    role: 'user',
+    role: 'author',
     createdAt: todayIso(),
   };
 }
 
-export function registerDemoUser(name: string, email: string, affiliation?: string): User {
+/**
+ * Staff Access Sign-In (separate session; unlinked portal).
+ */
+export function authenticateStaff(email: string, password: string): User | null {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !password) return null;
+  const entry = STAFF_CREDENTIALS[cleanEmail];
+  if (!entry || entry.password !== password) return null;
+  return entry.user;
+}
+
+/**
+ * Public Author Registration.
+ * Always assigns role "author" only. Rejects reserved staff emails.
+ */
+export function registerAuthor(
+  name: string,
+  email: string,
+  affiliation?: string
+): User {
+  const cleanEmail = email.trim().toLowerCase();
+  if (cleanEmail in STAFF_CREDENTIALS) {
+    throw new Error('This email address cannot be used for public author registration.');
+  }
   const newUser: User = {
     id: `usr-${Date.now()}`,
     name: name.trim(),
-    email: email.trim().toLowerCase(),
-    role: 'user',
+    email: cleanEmail,
+    role: 'author',
     affiliation: affiliation?.trim() || undefined,
     createdAt: todayIso(),
   };
@@ -688,6 +771,9 @@ export function registerDemoUser(name: string, email: string, affiliation?: stri
   }
   return newUser;
 }
+
+export const authenticateDemoUser = authenticateAuthor;
+export const registerDemoUser = registerAuthor;
 
 export function createMockChecksum(seed: string): string {
   let h1 = 0xdeadbeef ^ seed.length;

@@ -3,17 +3,17 @@ import { EDITORIAL_BOARD } from '@/lib/types';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
 
 export const metadata: Metadata = {
-  title: 'Editorial Board — OBRC',
-  description: 'Structured directory of the OBRC Editorial Board, roles, institutions, and specialties.',
+  title: 'Curation Advisory Board — OBRC',
+  description: 'Structured directory of the OBRC Curation Advisory Board, roles, institutions, and specialties.',
 };
 
 export default function EditorialBoardPage() {
   return (
-    <PolicyPageShell title="Editorial Board">
+    <PolicyPageShell title="Curation Advisory Board">
       <p>
-        The OBRC Editorial Board oversees manuscript curation, peer review assignment,
-        reporting guideline compliance, and corrections across all published repository
-        records.
+        The OBRC Curation Advisory Board oversees repository metadata standards, deposit
+        review procedures, reporting guideline checks, and correction notices. OBRC is a
+        repository platform; it does not operate a journal and does not provide peer review.
       </p>
       <div className="overflow-x-auto mt-4">
         <table className="obrc-table">

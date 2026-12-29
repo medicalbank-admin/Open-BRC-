@@ -67,7 +67,7 @@ export function AdminRecordForm({
   const [doi, setDoi] = useState(editingRecord?.doi || '');
   const [sourceUrl, setSourceUrl] = useState(editingRecord?.sourceUrl || '');
   const [journalName, setJournalName] = useState(
-    editingRecord?.journalName || 'OBRC Journal of BioMedical Research'
+    editingRecord?.journalName || ''
   );
   const [journalCitation, setJournalCitation] = useState(
     editingRecord?.journalCitation || ''
@@ -117,7 +117,7 @@ export function AdminRecordForm({
       return;
     }
     if (mode === 'journal_publication' && !journalName.trim()) {
-      setError('Journal name is required for Journal Publications.');
+      setError('External journal name is required for Journal Publication (external) records.');
       return;
     }
 
@@ -186,7 +186,7 @@ export function AdminRecordForm({
             {editingRecord
               ? `Edit ${editingRecord.obrcId}`
               : mode === 'journal_publication'
-              ? 'Create Journal Publication'
+              ? 'Archive Journal Publication (external)'
               : 'Create Manuscript'}
           </h2>
           <StateBadge state={mode} />
@@ -425,7 +425,7 @@ export function AdminRecordForm({
       {mode === 'journal_publication' && (
         <fieldset className="border border-[#8DB296] bg-[#F7FAF7] p-4 space-y-3">
           <legend className="px-1.5 text-[12px] font-bold uppercase tracking-[0.04em] text-[#1E4629]">
-            Journal Publication Citation &amp; Peer Review Metadata
+            External Journal Bibliographic Citation &amp; Deposit Review Metadata
           </legend>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
@@ -575,7 +575,7 @@ export function AdminRecordForm({
           {editingRecord
             ? 'Save changes'
             : mode === 'journal_publication'
-            ? 'Create Journal Publication'
+            ? 'Archive Journal Publication (external)'
             : 'Create Manuscript'}
         </button>
         <button type="button" onClick={onCancel} className="obrc-btn">

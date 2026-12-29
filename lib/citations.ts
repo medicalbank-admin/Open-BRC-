@@ -33,7 +33,7 @@ export function getCitationSourceLine(record: ObrcRecord): string {
     return record.doi ? `${base} doi: ${record.doi}.` : base;
   }
   // journal_publication
-  const journal = record.journalName || 'OBRC Journal of BioMedical Research';
+  const journal = record.journalName || 'External Journal (archived record)';
   const cit = record.journalCitation
     ? ` ${record.journalCitation}`
     : ` ${record.year}${record.volume ? `;${record.volume}` : ''}${
@@ -50,7 +50,7 @@ export function getSummaryCitationLine(record: ObrcRecord): string {
   if (record.state === 'manuscript') {
     return `OBRC Repository Manuscript. ${dateStr}. Version ${record.version}.`;
   }
-  const journal = record.journalName || 'OBRC Journal of BioMedical Research';
+  const journal = record.journalName || 'External Journal (archived record)';
   const volIssue = [
     record.year,
     record.volume ? `;${record.volume}` : '',
@@ -87,7 +87,7 @@ export function generateApaCitation(record: ObrcRecord): string {
       : 'Unknown Author';
   const doiUrl = record.doi ? ` https://doi.org/${record.doi}` : '';
   if (record.state === 'journal_publication') {
-    const journal = record.journalName || 'OBRC Journal of BioMedical Research';
+    const journal = record.journalName || 'External Journal (archived record)';
     const vol = record.volume ? `, ${record.volume}` : '';
     const issue = record.issue ? `(${record.issue})` : '';
     const pages = record.pages ? `, ${record.pages}` : '';
@@ -111,7 +111,7 @@ export function generateBibTeX(record: ObrcRecord): string {
     `  year = {${record.year}},`,
   ];
   if (record.state === 'journal_publication') {
-    lines.push(`  journal = {${record.journalName || 'OBRC Journal of BioMedical Research'}},`);
+    lines.push(`  journal = {${record.journalName || 'External Journal (archived record)'}},`);
     if (record.volume) lines.push(`  volume = {${record.volume}},`);
     if (record.issue) lines.push(`  number = {${record.issue}},`);
     if (record.pages) lines.push(`  pages = {${record.pages}},`);
@@ -139,7 +139,7 @@ export function generateRIS(record: ObrcRecord): string {
     lines.push(`DA  - ${(record.publishedAt || record.depositedAt).replace(/-/g, '/')}`);
   }
   if (record.state === 'journal_publication') {
-    lines.push(`JO  - ${record.journalName || 'OBRC Journal of BioMedical Research'}`);
+    lines.push(`JO  - ${record.journalName || 'External Journal (archived record)'}`);
     if (record.volume) lines.push(`VL  - ${record.volume}`);
     if (record.issue) lines.push(`IS  - ${record.issue}`);
     if (record.pages) {
@@ -205,7 +205,7 @@ export function generateSchemaOrgJsonLd(record: ObrcRecord, url: string) {
     publisher: {
       '@type': 'Organization',
       name: isJournal
-        ? record.journalName || 'OBRC Journal of BioMedical Research'
+        ? record.journalName || 'External Journal (archived record)'
         : 'Open BioMedical Research Circle (OBRC)',
     },
     ...(isJournal && record.journalName

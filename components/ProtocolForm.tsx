@@ -725,7 +725,7 @@ function ProtocolFormInner({
 }
 
 export function ProtocolForm() {
-  const { user, records, hydrated, setPreviewRole } = useApp();
+  const { user, records, hydrated } = useApp();
   const searchParams = useSearchParams();
   const editObrcId = searchParams.get('edit');
 
@@ -745,29 +745,21 @@ export function ProtocolForm() {
         </h1>
         <p className="text-[14px] text-[#1A1A1A] mb-4">
           Self-service protocol registration assigns a unique <code>OBRC-P-XXXX</code>{' '}
-          identifier to your study plan. Registered protocols are not peer reviewed and are
-          not journal publications.
+          identifier to your study plan. It is not a journal publication and is not peer
+          reviewed.
         </p>
         <div className="border border-[#D7DBE0] border-l-[3px] border-l-[#244B73] bg-[#F7F8FA] p-5 space-y-3">
-          <p className="font-bold text-[#1A1A1A]">Log in required</p>
+          <p className="font-bold text-[#1A1A1A]">Author sign in required</p>
           <p className="text-[13px] text-[#1A1A1A]">
-            You must be logged in to an OBRC researcher account to register a protocol or
-            save drafts.
+            Sign in with an author account to register a protocol or save drafts.
           </p>
           <div className="flex flex-wrap gap-2">
             <Link href="/login" className="obrc-btn obrc-btn-primary">
-              Log in
+              Author sign in
             </Link>
             <Link href="/signup" className="obrc-btn">
-              Create account
+              Author registration
             </Link>
-            <button
-              type="button"
-              onClick={() => setPreviewRole('user')}
-              className="obrc-btn"
-            >
-              Preview as Demo Researcher
-            </button>
           </div>
         </div>
       </div>

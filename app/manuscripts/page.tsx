@@ -4,7 +4,8 @@ import { RepositoryBrowser } from '@/components/RepositoryBrowser';
 
 export const metadata: Metadata = {
   title: 'Manuscripts — OBRC Repository',
-  description: 'Browse repository manuscripts curated and published by OBRC administrators and editors.',
+  description:
+    'Browse research manuscripts archived on OBRC after repository deposit review. OBRC does not operate a journal and does not provide peer review.',
 };
 
 export default function ManuscriptsPage() {
@@ -13,8 +14,8 @@ export default function ManuscriptsPage() {
       <RepositoryBrowser
         title="Manuscripts"
         lockState="manuscript"
-        introText="Repository manuscripts published by OBRC as archival records. Manuscripts have not completed formal journal peer review and are not journal publications."
-        noticeText="Manuscripts and journal publications are published by OBRC administrators/editors. Public submission is not available."
+        introText="OBRC is a repository platform for research manuscripts. It archives and displays manuscript records; it does not operate a journal and does not provide peer review."
+        noticeText="Manuscripts are released to the public repository by OBRC curators after repository deposit review. Authors may deposit private submissions through the manuscript submission window."
       />
     </Suspense>
   );

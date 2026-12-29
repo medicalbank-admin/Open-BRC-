@@ -5,24 +5,29 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { useApp } from './AppContext';
-import { UserRole } from '@/lib/types';
 
 export function Header() {
   const pathname = usePathname();
-  const { user, role, setPreviewRole, logout } = useApp();
+  const { user, logout } = useApp();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [communityOpen, setCommunityOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const communityRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setAccountOpen(false);
       }
+      if (communityRef.current && !communityRef.current.contains(e.target as Node)) {
+        setCommunityOpen(false);
+      }
     }
     function handleEsc(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setAccountOpen(false);
+        setCommunityOpen(false);
         setMobileOpen(false);
       }
     }
@@ -37,26 +42,33 @@ export function Header() {
   const closeMenus = () => {
     setMobileOpen(false);
     setAccountOpen(false);
+    setCommunityOpen(false);
   };
 
-  // Ensure unique keys & distinct links for Search vs Records
+  // Public navigation: author-facing repository links only (zero staff/admin/editor links)
   const links = [
     { href: '/search', label: 'Search', active: pathname === '/search' },
-    { href: '/records', label: 'Records', active: pathname === '/records' || pathname?.startsWith('/records/') },
-    { href: '/register-protocol', label: 'Register a Protocol', active: pathname === '/register-protocol' },
+    {
+      href: '/records',
+      label: 'Records',
+      active: pathname === '/records' || pathname?.startsWith('/records/'),
+    },
+    {
+      href: '/register-protocol',
+      label: 'Register a Protocol',
+      active: pathname === '/register-protocol',
+    },
+    {
+      href: '/submit-manuscript',
+      label: 'Submit Manuscript',
+      active: pathname === '/submit-manuscript',
+    },
     { href: '/about', label: 'About', active: pathname === '/about' },
   ];
 
-  const isStaff = role === 'admin' || role === 'editor';
-
-  const handleRoleSwitch = (nextRole: UserRole) => {
-    setPreviewRole(nextRole);
-    setAccountOpen(false);
-  };
-
   return (
     <header className="bg-white border-b border-[#D7DBE0]">
-      <div className="obrc-container flex items-center justify-between min-h-[56px] md:min-h-[76px] py-2 gap-4">
+      <div className="obrc-container flex items-center justify-between min-h-[56px] md:min-h-[76px] py-2 gap-3">
         {/* Large high-contrast OBRC Logo (min 56px desktop, 40px mobile, >=12px clear space) */}
         <Link
           href="/"
@@ -83,9 +95,9 @@ export function Header() {
         {/* Desktop navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-5 text-[14px]"
+          className="hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] xl:text-[14px]"
         >
-          {links.map((item) => (
+          {links.slice(0, 4).map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -98,21 +110,73 @@ export function Header() {
             </Link>
           ))}
 
-          {isStaff && (
-            <Link
-              href="/admin"
-              onClick={closeMenus}
-              className={`whitespace-nowrap text-[#1A5FB4] hover:underline ${
-                pathname === '/admin'
+          {/* Plain Community dropdown (Membership, Ambassadors, Advisors) */}
+          <div className="relative" ref={communityRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setCommunityOpen((o) => !o);
+                setAccountOpen(false);
+              }}
+              aria-expanded={communityOpen}
+              aria-haspopup="menu"
+              className={`inline-flex items-center gap-1 whitespace-nowrap cursor-pointer hover:underline ${
+                pathname?.startsWith('/membership') ||
+                pathname?.startsWith('/ambassadors') ||
+                pathname?.startsWith('/advisors')
                   ? 'font-bold text-[#1A1A1A] underline underline-offset-4'
-                  : 'font-semibold'
+                  : 'text-[#1A5FB4] font-normal'
               }`}
             >
-              Admin
-            </Link>
-          )}
+              <span>Community</span>
+              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
 
-          {/* Account & Demo Role Switcher */}
+            {communityOpen && (
+              <div
+                role="menu"
+                aria-label="Community navigation menu"
+                className="absolute right-0 mt-1 w-[240px] bg-white border border-[#244B73] z-40 py-1 text-[13px]"
+              >
+                <Link
+                  href="/membership"
+                  onClick={closeMenus}
+                  role="menuitem"
+                  className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
+                >
+                  Membership
+                </Link>
+                <Link
+                  href="/ambassadors"
+                  onClick={closeMenus}
+                  role="menuitem"
+                  className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
+                >
+                  Ambassadors
+                </Link>
+                <Link
+                  href="/advisors"
+                  onClick={closeMenus}
+                  role="menuitem"
+                  className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
+                >
+                  Honorary Advisors and Presidents
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <Link
+            href="/about"
+            onClick={closeMenus}
+            className={`whitespace-nowrap text-[#1A5FB4] hover:underline ${
+              pathname === '/about' ? 'font-bold text-[#1A1A1A] underline underline-offset-4' : 'font-normal'
+            }`}
+          >
+            About
+          </Link>
+
+          {/* Author account menu / Author sign in */}
           <div className="relative pl-3 border-l border-[#D7DBE0]" ref={menuRef}>
             {user ? (
               <button
@@ -122,100 +186,69 @@ export function Header() {
                 aria-haspopup="menu"
                 className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#244B73] border border-[#244B73] bg-white px-2.5 py-1.5 hover:bg-[#E8EEF5] cursor-pointer whitespace-nowrap"
               >
-                <span>{user.name}</span>
-                <span className="text-[11px] uppercase font-normal text-[#555555]">
-                  ({role})
-                </span>
+                <span>Author account</span>
                 <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             ) : (
-              <div className="flex items-center gap-2">
+              <Link href="/login" className="obrc-btn whitespace-nowrap">
+                Author sign in
+              </Link>
+            )}
+
+            {user && accountOpen && (
+              <div
+                role="menu"
+                aria-label="Author account menu"
+                className="absolute right-0 mt-1 w-[230px] bg-white border border-[#244B73] z-40 py-1 text-[13px]"
+              >
+                <div className="px-3 py-2 border-b border-[#D7DBE0] bg-[#F7F8FA]">
+                  <div className="font-bold text-[#1A1A1A]">{user.name}</div>
+                  <div className="text-[12px] text-[#555555] truncate">{user.email}</div>
+                </div>
                 <Link
-                  href="/login"
-                  className="obrc-btn"
+                  href="/account"
+                  onClick={closeMenus}
+                  role="menuitem"
+                  className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
                 >
-                  Log in
+                  Profile
+                </Link>
+                <Link
+                  href="/submissions"
+                  onClick={closeMenus}
+                  role="menuitem"
+                  className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
+                >
+                  My Submissions
+                </Link>
+                <Link
+                  href="/account#my-protocols-heading"
+                  onClick={closeMenus}
+                  role="menuitem"
+                  className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
+                >
+                  My Protocols
+                </Link>
+                <Link
+                  href="/account?tab=applications"
+                  prefetch={false}
+                  onClick={closeMenus}
+                  role="menuitem"
+                  className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
+                >
+                  My Applications
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setAccountOpen((o) => !o)}
-                  aria-expanded={accountOpen}
-                  aria-haspopup="menu"
-                  className="inline-flex items-center gap-1 text-[12px] text-[#555555] border border-[#D7DBE0] bg-[#F7F8FA] px-2 py-1.5 hover:bg-[#E8EEF5] hover:text-[#1A1A1A] cursor-pointer whitespace-nowrap"
+                  role="menuitem"
+                  onClick={() => {
+                    logout();
+                    setAccountOpen(false);
+                  }}
+                  className="w-full text-left px-3 py-1.5 text-[#8B1E1E] hover:bg-[#FBEAEA] cursor-pointer border-t border-[#D7DBE0] mt-1"
                 >
-                  <span>Preview role</span>
-                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  Log out
                 </button>
-              </div>
-            )}
-
-            {accountOpen && (
-              <div
-                role="menu"
-                aria-label="Account and role preview menu"
-                className="absolute right-0 mt-1 w-[240px] bg-white border border-[#244B73] z-40 py-1 text-[13px]"
-              >
-                {user && (
-                  <>
-                    <div className="px-3 py-2 border-b border-[#D7DBE0] bg-[#F7F8FA]">
-                      <div className="font-bold text-[#1A1A1A]">{user.name}</div>
-                      <div className="text-[12px] text-[#555555] truncate">{user.email}</div>
-                    </div>
-                    <Link
-                      href="/account"
-                      role="menuitem"
-                      className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
-                    >
-                      My Account &amp; Protocols
-                    </Link>
-                    {isStaff && (
-                      <Link
-                        href="/admin"
-                        role="menuitem"
-                        className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
-                      >
-                        Admin / Editorial Dashboard
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        logout();
-                        setAccountOpen(false);
-                      }}
-                      className="w-full text-left px-3 py-1.5 text-[#8B1E1E] hover:bg-[#FBEAEA] cursor-pointer border-b border-[#D7DBE0]"
-                    >
-                      Log out
-                    </button>
-                  </>
-                )}
-
-                <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.04em] text-[#555555] bg-[#F7F8FA] border-b border-[#D7DBE0]">
-                  Preview as (Demo Switcher)
-                </div>
-                {(['guest', 'user', 'editor', 'admin'] as UserRole[]).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => handleRoleSwitch(r)}
-                    className={`w-full text-left px-3 py-1.5 flex items-center justify-between hover:bg-[#E8EEF5] cursor-pointer ${
-                      role === r ? 'font-bold text-[#1A1A1A] bg-[#F7F8FA]' : 'text-[#1A5FB4]'
-                    }`}
-                  >
-                    <span className="capitalize">
-                      {r === 'guest'
-                        ? 'Guest (signed out)'
-                        : r === 'user'
-                        ? 'User (researcher)'
-                        : r === 'editor'
-                        ? 'Editor (staff)'
-                        : 'Admin (editorial lead)'}
-                    </span>
-                    {role === r && <span className="text-[11px] uppercase">[active]</span>}
-                  </button>
-                ))}
               </div>
             )}
           </div>
@@ -246,26 +279,63 @@ export function Header() {
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={closeMenus}
                 className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
               >
                 {item.label}
               </Link>
             ))}
-            {isStaff && (
-              <Link
-                href="/admin"
-                className="py-1 text-[#1A5FB4] font-semibold hover:underline border-b border-[#EFEFEF]"
-              >
-                Admin / Editorial Dashboard
-              </Link>
-            )}
+            <Link
+              href="/membership"
+              onClick={closeMenus}
+              className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
+            >
+              Membership
+            </Link>
+            <Link
+              href="/ambassadors"
+              onClick={closeMenus}
+              className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
+            >
+              Ambassadors
+            </Link>
+            <Link
+              href="/advisors"
+              onClick={closeMenus}
+              className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
+            >
+              Honorary Advisors and Presidents
+            </Link>
             {user ? (
               <>
                 <Link
                   href="/account"
+                  onClick={closeMenus}
                   className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
                 >
-                  My Account ({user.name})
+                  Profile ({user.name})
+                </Link>
+                <Link
+                  href="/submissions"
+                  onClick={closeMenus}
+                  className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
+                >
+                  My Submissions
+                </Link>
+                <Link
+                  href="/account#my-protocols-heading"
+                  onClick={closeMenus}
+                  className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
+                >
+                  My Protocols
+                </Link>
+                <Link
+                  href="/account?tab=applications"
+                  prefetch={false}
+                  onClick={closeMenus}
+                  className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
+                >
+                  My Applications
                 </Link>
                 <button
                   type="button"
@@ -273,43 +343,21 @@ export function Header() {
                     logout();
                     setMobileOpen(false);
                   }}
-                  className="text-left py-1 text-[#8B1E1E] cursor-pointer border-b border-[#EFEFEF]"
+                  className="text-left py-1 text-[#8B1E1E] cursor-pointer"
                 >
                   Log out
                 </button>
               </>
             ) : (
-              <div className="flex gap-2 pt-1 pb-2 border-b border-[#D7DBE0]">
-                <Link href="/login" className="obrc-btn">
-                  Log in
+              <div className="flex gap-2 pt-2">
+                <Link href="/login" onClick={closeMenus} className="obrc-btn obrc-btn-primary">
+                  Author sign in
                 </Link>
-                <Link href="/signup" className="obrc-btn">
-                  Sign up
+                <Link href="/signup" onClick={closeMenus} className="obrc-btn">
+                  Author registration
                 </Link>
               </div>
             )}
-
-            <div className="pt-2">
-              <div className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#555555] mb-1">
-                Preview as (Demo Switcher):
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {(['guest', 'user', 'editor', 'admin'] as UserRole[]).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => handleRoleSwitch(r)}
-                    className={`border px-2 py-1 text-[12px] capitalize cursor-pointer ${
-                      role === r
-                        ? 'bg-[#244B73] text-white border-[#244B73] font-bold'
-                        : 'bg-white text-[#244B73] border-[#244B73]'
-                    }`}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         </nav>
       )}

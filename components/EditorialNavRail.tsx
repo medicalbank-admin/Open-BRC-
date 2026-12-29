@@ -5,18 +5,18 @@ import { usePathname } from 'next/navigation';
 
 const NAV_GROUPS = [
   {
-    heading: 'Editorial',
+    heading: 'Repository & Curation',
     items: [
       { href: '/about', label: 'About OBRC' },
       { href: '/scope', label: 'Scope' },
-      { href: '/editorial-board', label: 'Editorial Board' },
-      { href: '/peer-review', label: 'Peer Review Process' },
+      { href: '/editorial-board', label: 'Curation Advisory Board' },
+      { href: '/peer-review', label: 'Deposit Review & Curation' },
     ],
   },
   {
     heading: 'Policies & Legal',
     items: [
-      { href: '/ethics', label: 'Publication Ethics' },
+      { href: '/ethics', label: 'Research Ethics & Integrity' },
       { href: '/licence', label: 'Deposit Licence' },
       { href: '/corrections', label: 'Corrections & Takedowns' },
       { href: '/privacy', label: 'Privacy Policy' },
