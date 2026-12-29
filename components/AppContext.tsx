@@ -297,7 +297,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (profile.role === 'admin' || profile.role === 'editor') {
         setStaffUser(mapped);
         setUser(null);
-        setSubmissions([]);
+        const response = await fetch('/api/staff/manuscripts', { cache: 'no-store' });
+        if (!active) return;
+        if (response.ok) {
+          const payload = await response.json();
+          setSubmissions(Array.isArray(payload.submissions) ? payload.submissions : []);
+        } else {
+          setSubmissions([]);
+          console.error('Unable to load staff manuscript queue:', await response.text());
+        }
       } else {
         setUser(mapped);
         setStaffUser(null);
