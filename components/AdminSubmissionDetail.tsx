@@ -859,7 +859,7 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
             className="border border-[#D7DBE0] bg-[#FFFFFF] p-4 space-y-3"
           >
             <h2 className="text-[16px] font-bold border-b border-[#D7DBE0] pb-1">
-              2. Peer Reviewers ({submission.reviewerAssignments.length})
+              2. Repository Curation Reviewers ({submission.reviewerAssignments.length})
             </h2>
 
             {submission.reviewerAssignments.length > 0 && (
@@ -879,7 +879,34 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
                       {r.affiliation} &middot; {r.reviewerEmail}
                     </div>
                     <div className="text-[#555555] tabular-nums">
-                      Assigned: {r.assignedAt} &middot; Due: {r.dueDate}
+                      Added: {r.assignedAt} &middot; Due: {r.dueDate}
+                      {r.status === 'Pending Delivery' && (
+                        <div className="mt-2 space-y-1">
+                          <p className="text-[#8A4B08]">Invitation email has not been sent by OBRC yet.</p>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const confirmed = window.confirm('Have you manually sent the invitation email to this reviewer? Only confirm after delivery.');
+                              if (!confirmed) return;
+                              const response = await fetch('/api/staff/manuscripts/mark-reviewer-sent', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ invitationId: r.id }),
+                              });
+                              const payload = await response.json();
+                              if (!response.ok) {
+                                setRevErr(payload.error || 'Unable to mark invitation as sent.');
+                                return;
+                              }
+                              showNotice('Invitation marked as sent. The reviewer can sign in with this verified email.');
+                              window.location.reload();
+                            }}
+                            className="obrc-btn obrc-btn-sm"
+                          >
+                            Confirm email sent
+                          </button>
+                        </div>
+                      )}
                       {r.recommendation && (
                         <>
                           {' '}
@@ -1001,7 +1028,7 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
                 onSubmit={handleInviteReviewer}
                 className="space-y-2 pt-2 border-t border-[#D7DBE0]"
               >
-                <div className="text-[12px] font-bold">Invite external reviewer</div>
+                <div className="text-[12px] font-bold">Invite external curation reviewer</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label htmlFor="rev-name" className="block text-[11px] font-bold mb-0.5">
@@ -1059,7 +1086,7 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
                 </div>
                 {revErr && <p className="text-[12px] text-[#8B1E1E]">{revErr}</p>}
                 <button type="submit" className="obrc-btn obrc-btn-sm">
-                  Send reviewer invitation
+                  Record invitation request
                 </button>
               </form>
             )}
