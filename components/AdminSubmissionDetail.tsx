@@ -654,6 +654,18 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
             </div>
           </section>
 
+          {/* References and citations */}
+          {submission.references && submission.references.length > 0 && (
+            <section>
+              <h2 className="text-[18px] font-bold border-b border-[#D7DBE0] pb-1 mb-2.5">
+                References &amp; Citations ({submission.references.length})
+              </h2>
+              <ol className="list-decimal pl-5 space-y-1 text-[12px] text-[#333333]">
+                {submission.references.map((reference, index) => <li key={index}>{reference}</li>)}
+              </ol>
+            </section>
+          )}
+
           {/* Files */}
           <section>
             <h2 className="text-[18px] font-bold border-b border-[#D7DBE0] pb-1 mb-2.5">
