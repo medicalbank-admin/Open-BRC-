@@ -84,12 +84,26 @@ export function MySubmissionsDashboard() {
     );
   }
 
-  const confirmWithdraw = () => {
+  const confirmWithdraw = async () => {
     if (!withdrawTarget) return;
-    withdrawMySubmission(withdrawTarget, withdrawReason);
-    showNotice(`Submission ${withdrawTarget} withdrawn.`);
-    setWithdrawTarget(null);
-    setWithdrawReason('');
+    const target = mine.find((item) => item.submissionId === withdrawTarget);
+    if (!target?.backendId) {
+      showNotice('This submission is not linked to a secure database record.');
+      return;
+    }
+    try {
+      const response = await fetch('/api/manuscripts/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ manuscriptId: target.backendId, reason: withdrawReason }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Withdrawal failed.');
+      showNotice(`Submission ${withdrawTarget} withdrawn.`);
+      window.location.reload();
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Withdrawal failed.');
+    }
   };
 
   return (
