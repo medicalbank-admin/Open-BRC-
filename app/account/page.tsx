@@ -395,11 +395,7 @@ function AccountContent() {
                             </Link>
                             {app.status === 'Draft' && (
                               <Link
-                                href={
-                                  app.type === 'membership'
-                                    ? `/membership/apply?draft=${encodeURIComponent(app.applicationId)}`
-                                    : `/ambassadors/apply?draft=${encodeURIComponent(app.applicationId)}`
-                                }
+                                href={`/ambassadors/apply?draft=${encodeURIComponent(app.applicationId)}`}
                                 prefetch={false}
                                 className="obrc-link font-semibold"
                               >
