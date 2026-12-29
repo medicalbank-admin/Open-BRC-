@@ -57,7 +57,7 @@ export async function GET() {
   if (error || !user) return NextResponse.json({ error: 'Sign in is required.' }, { status: 401 });
   const { data, error: queryError } = await supabase
     .from('membership_applications')
-    .select('id,status,statement,application_data,status_history,membership_code,membership_expires_at,created_at,updated_at,reviewed_at')
+    .select('id,status,statement,application_data,status_history,membership_code,membership_expires_at,approval_documents,created_at,updated_at,reviewed_at')
     .eq('applicant_id', user.id)
     .order('created_at', { ascending: false });
   if (queryError) return NextResponse.json({ error: queryError.message }, { status: 400 });
@@ -71,6 +71,7 @@ export async function GET() {
     : { data: [] };
   return NextResponse.json({ applications: (data || []).map(row => ({
     ...row,
+    approval_documents: row.status === 'approved' ? (Array.isArray(row.approval_documents) ? row.approval_documents : []) : [],
     review_notes: (notes || []).filter(note => note.application_id === row.id).map(note => ({
       id: note.id, text: note.note, author: note.author_name, at: note.created_at,
     })),
