@@ -539,6 +539,7 @@ export interface Submission {
   assignedEditorName?: string;
   correspondingAuthor: SubmissionAuthor;
   coAuthors: SubmissionAuthor[];
+  references?: string[];
   articleType: ArticleType;
   section: string;
   title: string;
