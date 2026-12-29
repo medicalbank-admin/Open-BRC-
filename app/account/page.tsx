@@ -361,17 +361,6 @@ function AccountContent() {
                         </td>
                         <td>
                           <ApplicationStatusBadge status={app.status} />
-                          {app.type === 'membership' &&
-                            app.status === 'Approved' && (() => {
-                              const m = members.find(
-                                (item) => item.membershipId === app.applicationId
-                              );
-                              return m ? (
-                                <div className="text-[11px] text-[#555555] mt-0.5 tabular-nums">
-                                  Expires {m.expiresAt}
-                                </div>
-                              ) : null;
-                            })()}
                           {app.type === 'ambassador' &&
                             app.status === 'Approved' && (() => {
                               const amb = ambassadors.find(
