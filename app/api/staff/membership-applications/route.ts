@@ -63,6 +63,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Only submitted pending applications can be updated.' }, { status: 409 });
   }
 
+  if (!isNoteOnly && requestedStatus === 'declined' && (!note || visibility !== 'applicant')) {
+    return NextResponse.json({ error: 'A decline decision requires an explanation visible to the applicant.' }, { status: 400 });
+  }
+
   const now = new Date().toISOString();
   const update: Record<string, unknown> = { updated_at: now };
   const oldNotes = Array.isArray(current.review_notes) ? current.review_notes : [];
