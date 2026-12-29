@@ -56,9 +56,38 @@ export async function GET() {
   if (error || !user) return NextResponse.json({ error: 'Sign in is required.' }, { status: 401 });
   const { data, error: queryError } = await supabase
     .from('membership_applications')
-    .select('id,status,statement,application_data,created_at,updated_at,reviewed_at')
+    .select('id,status,statement,application_data,review_notes,status_history,membership_code,membership_expires_at,created_at,updated_at,reviewed_at')
     .eq('applicant_id', user.id)
     .order('created_at', { ascending: false });
   if (queryError) return NextResponse.json({ error: queryError.message }, { status: 400 });
-  return NextResponse.json({ applications: data || [] });
+  return NextResponse.json({ applications: (data || []).map(row => ({ ...row, review_notes: (Array.isArray(row.review_notes) ? row.review_notes : []).filter((note: any) => note.visibility === 'applicant') })) });
+}
+
+export async function PATCH(request: Request) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return NextResponse.json({ error: 'Sign in is required.' }, { status: 401 });
+  const body = await request.json().catch(() => null);
+  const applicationId = typeof body?.applicationId === 'string' ? body.applicationId : '';
+  if (!applicationId) return NextResponse.json({ error: 'Application ID is required.' }, { status: 400 });
+  const { data: current, error: readError } = await supabase.from('membership_applications')
+    .select('id,status,status_history')
+    .eq('id', applicationId).eq('applicant_id', user.id).maybeSingle();
+  if (readError) return NextResponse.json({ error: readError.message }, { status: 400 });
+  if (!current || !['draft', 'pending'].includes(current.status)) {
+    return NextResponse.json({ error: 'This application can no longer be withdrawn.' }, { status: 409 });
+  }
+  const now = new Date().toISOString();
+  const history = Array.isArray(current.status_history) ? current.status_history : [];
+  const { data, error } = await supabase.from('membership_applications')
+    .update({
+      status: 'withdrawn',
+      updated_at: now,
+      status_history: [...history, { id: crypto.randomUUID(), status: 'withdrawn', actor: 'Applicant', actorId: user.id, note: 'Application withdrawn by applicant.', at: now }],
+    })
+    .eq('id', applicationId).eq('applicant_id', user.id).in('status', ['draft', 'pending'])
+    .select('id,status,updated_at').maybeSingle();
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (!data) return NextResponse.json({ error: 'Application changed while processing. Refresh and try again.' }, { status: 409 });
+  return NextResponse.json({ application: data });
 }
