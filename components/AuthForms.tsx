@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 
@@ -25,8 +26,7 @@ function AuthLayout({ children, mode }: { children: React.ReactNode; mode: 'logi
           <div className="pointer-events-none absolute -right-12 -top-8 h-64 w-64 rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-[#c89b55]/10 blur-2xl" />
           <div className="relative z-10 flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#d9b878]/60 bg-white/5 text-lg font-bold tracking-tight text-[#e8c98e]">O</div>
-            <div><div className="text-sm font-bold tracking-[0.22em]">OBRC</div><div className="mt-0.5 text-[10px] tracking-[0.18em] text-white/55">OPEN BIOMEDICAL RESEARCH CIRCLE</div></div>
+            <div className="rounded-2xl bg-white p-2.5 shadow-lg"><Image src="/IMG_7220.jpeg" alt="Open BioMedical Research Circle official logo" width={190} height={92} priority className="h-[58px] w-[150px] object-contain" /></div>
           </div>
           <div className="relative z-10 max-w-md py-14">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#d9b878]/35 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#e8c98e]">
@@ -44,8 +44,7 @@ function AuthLayout({ children, mode }: { children: React.ReactNode; mode: 'logi
         <section className="flex items-center justify-center px-5 py-10 sm:px-10 lg:px-12 xl:px-16">
           <div className="w-full max-w-[440px]">
             <div className="mb-8 flex items-center gap-3 lg:hidden">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#102b43] text-lg font-bold text-[#e8c98e]">O</div>
-              <div><div className="text-sm font-bold tracking-[0.2em] text-[#102b43]">OBRC</div><div className="text-[9px] tracking-[0.14em] text-slate-500">OPEN BIOMEDICAL RESEARCH CIRCLE</div></div>
+              <Image src="/IMG_7220.jpeg" alt="Open BioMedical Research Circle official logo" width={190} height={92} priority className="h-[58px] w-[150px] rounded-xl bg-white object-contain p-1.5 shadow-sm" />
             </div>
             <div className="mb-8">
               <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#a47b3f]">Researcher portal</p>
@@ -106,6 +105,16 @@ export function SignupForm() {
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [affiliation, setAffiliation] = useState('');
   const [password, setPassword] = useState(''); const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  const passwordChecks = [
+    { label: 'At least 8 characters', ok: password.length >= 8 },
+    { label: 'One uppercase letter', ok: /[A-Z]/.test(password) },
+    { label: 'One lowercase letter', ok: /[a-z]/.test(password) },
+    { label: 'One number', ok: /[0-9]/.test(password) },
+    { label: 'One special character', ok: /[^A-Za-z0-9]/.test(password) },
+  ];
+  const strength = password.length === 0 ? 0 : passwordChecks.filter(item => item.ok).length;
+  const strengthLabel = strength <= 2 ? 'Weak' : strength === 3 ? 'Fair' : strength === 4 ? 'Good' : 'Strong';
+  const strengthColor = strength <= 2 ? 'bg-rose-500' : strength === 3 ? 'bg-amber-500' : strength === 4 ? 'bg-lime-600' : 'bg-emerald-600';
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); setError(null);
     if (!name.trim()) { setError('Full name is required.'); return; }
@@ -129,10 +138,15 @@ export function SignupForm() {
       <AuthField id="signup-email" label="Email address" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required />
       <AuthField id="signup-affiliation" label="Institutional affiliation (optional)" type="text" placeholder="University, hospital or research institution" value={affiliation} onChange={e => setAffiliation(e.target.value)} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <AuthField id="signup-password" label="Create password" type="password" autoComplete="new-password" placeholder="At least 8 characters" value={password} onChange={e => setPassword(e.target.value)} required />
+        <AuthField id="signup-password" label="Create password" type="password" autoComplete="new-password" placeholder="Create a strong password" value={password} onChange={e => setPassword(e.target.value)} required />
         <AuthField id="signup-confirm" label="Confirm password" type="password" autoComplete="new-password" placeholder="Repeat password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required />
       </div>
-      <p className="text-[11px] leading-5 text-slate-500">Use at least 8 characters. Your details will be used to create and maintain your researcher profile.</p>
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4" aria-live="polite">
+        <div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold text-slate-700">Password strength</span><span className="text-xs font-bold text-slate-500">{password.length === 0 ? "Not entered" : strengthLabel}</span></div>
+        <div className="mt-2 grid grid-cols-5 gap-1.5" role="img" aria-label={password.length === 0 ? "Password strength not entered" : "Password strength: " + strengthLabel}>{[1,2,3,4,5].map(level => <span key={level} className={"h-1.5 rounded-full " + (strength >= level ? strengthColor : "bg-slate-200")} />)}</div>
+        <ul className="mt-3 grid gap-x-4 gap-y-2 text-[11px] text-slate-500 sm:grid-cols-2">{passwordChecks.map(item => <li key={item.label} className={"flex items-center gap-2 " + (item.ok ? "font-medium text-emerald-700" : "")}><span className={"flex h-4 w-4 items-center justify-center rounded-full text-[10px] " + (item.ok ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500")}>{item.ok ? "✓" : "·"}</span>{item.label}</li>)}</ul>
+      </div>
+      <p className="text-[11px] leading-5 text-slate-500">For a stronger password, meet all five requirements. Your details will be used to create and maintain your researcher profile.</p>
       <div className="pt-1"><SubmitButton busy={busy}>Create researcher account</SubmitButton></div>
     </form>
     <p className="mt-7 text-center text-sm text-slate-500">Already have an account? <Link href="/login" className="font-semibold text-[#315d78] hover:text-[#a47b3f]">Sign in</Link></p>
