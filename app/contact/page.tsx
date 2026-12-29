@@ -32,19 +32,19 @@ export default function ContactPage() {
         <tbody>
           <tr>
             <th className="w-[220px]">Repository Curation Desk</th>
-            <td>curation@obrc-repository.org</td>
+            <td>obrcofficial.info@gmail.com</td>
           </tr>
           <tr>
             <th>Protocol Registry Desk</th>
-            <td>protocols@obrc-repository.org</td>
+            <td>obrcofficial.info@gmail.com</td>
           </tr>
           <tr>
             <th>Corrections &amp; Ethics</th>
-            <td>integrity@obrc-repository.org</td>
+            <td>obrcofficial.info@gmail.com</td>
           </tr>
           <tr>
             <th>Accessibility &amp; Support</th>
-            <td>support@obrc-repository.org</td>
+            <td>obrcofficial.info@gmail.com</td>
           </tr>
         </tbody>
       </table>
