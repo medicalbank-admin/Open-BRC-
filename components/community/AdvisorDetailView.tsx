@@ -1,13 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Advisor } from '@/lib/types';
 import Link from 'next/link';
-import { getAdvisorBySlug } from '@/lib/community-api';
-import { useApp } from '@/components/AppContext';
 import { PersonDetailHeader } from './PersonDetailHeader';
 
 export function AdvisorDetailView({ slug }: { slug: string }) {
-  const { advisors, hydrated } = useApp();
+  const [advisors, setAdvisors] = useState<Advisor[]>([]);\n  const [hydrated, setHydrated] = useState(false);\n  useEffect(() => {\n    fetch('/api/advisors', { cache: 'no-store' }).then(r => r.json()).then(data => {\n      const mapped = (data.profiles || []).map((p: any): Advisor => ({ id:p.id, slug:p.slug, fullName:p.full_name, roleType:p.role_type, institution:p.institution, department:p.department || undefined, country:p.country, termStart:p.term_start, termEnd:p.term_end || undefined, photoUrl:p.photo_url, photoAlt:p.photo_alt, bio:p.bio, statement:p.statement || '', publicLinks:p.public_links || [], published:p.published, order:p.display_order }));\n      setAdvisors(mapped);\n    }).catch(() => setAdvisors([])).finally(() => setHydrated(true));\n  }, []);
 
   if (!hydrated) {
     return (
@@ -17,7 +16,7 @@ export function AdvisorDetailView({ slug }: { slug: string }) {
     );
   }
 
-  const person = getAdvisorBySlug(advisors, slug);
+  const person = advisors.find(a => a.published && a.slug.toLowerCase() === decodeURIComponent(slug).trim().toLowerCase());
 
   if (!person) {
     return (
