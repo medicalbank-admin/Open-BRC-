@@ -45,7 +45,10 @@ export async function GET() {
     const saved = (row.metadata as any)?.submission || {};
     const author = saved.correspondingAuthor || {};
     const dbAuthor = profileMap.get(row.corresponding_author_id);
-    const names = String(author.givenName || dbAuthor?.full_name || 'Author').split(' ');
+    const storedFullName = [author.givenName, author.familyName].filter(Boolean).join(' ').trim();
+    const profileFullName = String(dbAuthor?.full_name || '').trim();
+    const authorFullName = storedFullName.length > String(author.givenName || '').trim().length ? storedFullName : (profileFullName || storedFullName || 'Author');
+    const names = authorFullName.split(/\\s+/);
     const assignment = assignmentMap.get(row.id);
     const editor = assignment ? editorMap.get(assignment.editor_id) : null;
     const storedFiles = filesMap.get(row.id) || [];
@@ -53,7 +56,7 @@ export async function GET() {
       backendId: row.id, submissionId: row.manuscript_code || row.id, userId: row.corresponding_author_id,
       assignedEditorId: assignment?.editor_id, assignedEditorName: editor?.full_name || undefined,
       correspondingAuthor: { ...author, id: row.corresponding_author_id, givenName: names[0], familyName: names.slice(1).join(' '), email: author.email || '', affiliations: Array.isArray(author.affiliations) ? author.affiliations : (dbAuthor?.affiliation ? [dbAuthor.affiliation] : []), position: 1, corresponding: true, creditRoles: Array.isArray(author.creditRoles) ? author.creditRoles : [] },
-      coAuthors: Array.isArray(saved.coAuthors) ? saved.coAuthors : [],
+      coAuthors: Array.isArray(saved.coAuthors) ? saved.coAuthors : [], references: Array.isArray(saved.references) ? saved.references : [],
       articleType: row.article_type, section: row.section || '', title: row.title || '', runningTitle: row.running_title || '', language: row.language || 'English',
       abstractMode: saved.abstractMode === 'structured' ? 'structured' : 'unstructured',
       structuredAbstract: saved.structuredAbstract || { background: '', objectives: '', methods: '', results: '', conclusions: '' },
