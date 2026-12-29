@@ -219,8 +219,15 @@ export function SubmissionFileUploader({
                       <button
                         type="button"
                         aria-label={`Remove ${f.originalFilename}`}
-                        onClick={() =>
-                          onChangeFiles(files.filter((item) => item.id !== f.id))
+                        onClick={async () => {
+                          try {
+                            const response = await fetch('/api/manuscripts/files/' + encodeURIComponent(f.id), { method: 'DELETE' });
+                            const payload = await response.json();
+                            if (!response.ok) throw new Error(payload.error || 'Could not remove stored file.');
+                            onChangeFiles(files.filter((item) => item.id !== f.id));
+                          } catch (err) {
+                            setError(err instanceof Error ? err.message : 'Could not remove stored file.');
+                          }
                         }
                         className="obrc-btn obrc-btn-danger obrc-btn-sm"
                       >
