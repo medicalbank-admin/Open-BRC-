@@ -5,7 +5,14 @@ import { Advisor } from '@/lib/types';
 import { PersonCard } from './PersonCard';
 
 export function AdvisorsDirectory() {
-  const [advisors, setAdvisors] = useState<Advisor[]>([]);\n  const [hydrated, setHydrated] = useState(false);\n  useEffect(() => {\n    fetch('/api/advisors', { cache: 'no-store' }).then(r => r.json()).then(data => {\n      const mapped = (data.profiles || []).map((p: any): Advisor => ({ id:p.id, slug:p.slug, fullName:p.full_name, roleType:p.role_type, institution:p.institution, department:p.department || undefined, country:p.country, termStart:p.term_start, termEnd:p.term_end || undefined, photoUrl:p.photo_url, photoAlt:p.photo_alt, bio:p.bio, statement:p.statement || '', publicLinks:p.public_links || [], published:p.published, order:p.display_order }));\n      setAdvisors(mapped);\n    }).catch(() => setAdvisors([])).finally(() => setHydrated(true));\n  }, []);
+  const [advisors, setAdvisors] = useState<Advisor[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    fetch('/api/advisors', { cache: 'no-store' }).then(r => r.json()).then(data => {
+      const mapped = (data.profiles || []).map((p: any): Advisor => ({ id:p.id, slug:p.slug, fullName:p.full_name, roleType:p.role_type, institution:p.institution, department:p.department || undefined, country:p.country, termStart:p.term_start, termEnd:p.term_end || undefined, photoUrl:p.photo_url, photoAlt:p.photo_alt, bio:p.bio, statement:p.statement || '', publicLinks:p.public_links || [], published:p.published, order:p.display_order }));
+      setAdvisors(mapped);
+    }).catch(() => setAdvisors([])).finally(() => setHydrated(true));
+  }, []);
   const [view, setView] = useState<'all' | 'president' | 'honorary_advisor'>('all');
 
   const presidents = useMemo(() => advisors.filter(a => a.roleType === 'president').sort((a,b) => a.order-b.order), [advisors]);
