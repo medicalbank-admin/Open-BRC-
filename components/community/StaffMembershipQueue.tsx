@@ -1,397 +1,143 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import Link from 'next/link';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { staffListMembershipApplications } from '@/lib/community-api';
-import {
-  ALLOWED_STAFF_APP_TRANSITIONS,
-  APPLICATION_STATUSES,
-  ApplicationStatus,
-  MEMBERSHIP_CATEGORIES,
-  MembershipCategory,
-} from '@/lib/types';
 import { useApp } from '@/components/AppContext';
 import { StaffPlainNotFound } from '@/components/StaffShell';
-import { ApplicationStatusBadge } from './ApplicationStatusBadge';
-import { ConfirmActionModal } from './ConfirmActionModal';
+import { MEMBERSHIP_CATEGORIES } from '@/lib/types';
+
+type Application = {
+  id: string;
+  applicantId: string;
+  status: 'draft' | 'pending' | 'approved' | 'declined' | 'withdrawn';
+  data: Record<string, any>;
+  statement: string;
+  createdAt: string;
+  updatedAt: string;
+  reviewedAt: string | null;
+};
 
 function categoryLabel(id: string) {
-  return MEMBERSHIP_CATEGORIES.find((c) => c.id === id)?.label || id;
+  return MEMBERSHIP_CATEGORIES.find((item) => item.id === id)?.label || id || 'Not specified';
 }
 
 export function StaffMembershipQueue() {
-  const {
-    staffUser,
-    staffRole,
-    hydrated,
-    membershipApplications,
-    staffUpdateMemStatus,
-    showNotice,
-  } = useApp();
+  const { staffUser, staffRole, hydrated, showNotice } = useApp();
   const searchParams = useSearchParams();
-  const initialStatus = (searchParams.get('status') || 'all') as 'all' | ApplicationStatus;
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState(searchParams.get('status') || 'all');
 
-  const [statusFilter, setStatusFilter] = useState<'all' | ApplicationStatus>(initialStatus);
-  const [categoryFilter, setCategoryFilter] = useState<'all' | MembershipCategory>('all');
-  const [countryFilter, setCountryFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [sort, setSort] = useState<'recent' | 'oldest' | 'name'>('recent');
-  const [q, setQ] = useState('');
-  const [actionError, setActionError] = useState<string | null>(null);
-
-  // Confirm modal state for Decline / Request Info / Approve
-  const [pendingAction, setPendingAction] = useState<{
-    id: string;
-    name: string;
-    targetStatus: ApplicationStatus;
-  } | null>(null);
-  const [modalNote, setModalNote] = useState('');
-  const [modalError, setModalError] = useState<string | null>(null);
-
-  const countries = useMemo(
-    () => Array.from(new Set(membershipApplications.map((a) => a.country))).sort(),
-    [membershipApplications]
-  );
-
-  const rows = useMemo(() => {
-    if (!staffUser || !staffRole) return [];
-    return staffListMembershipApplications(
-      membershipApplications,
-      {
-        status: statusFilter,
-        category: categoryFilter,
-        country: countryFilter,
-        dateFrom,
-        dateTo,
-        sort,
-        q,
-      },
-      staffUser
-    );
-  }, [
-    membershipApplications,
-    statusFilter,
-    categoryFilter,
-    countryFilter,
-    dateFrom,
-    dateTo,
-    sort,
-    q,
-    staffUser,
-    staffRole,
-  ]);
-
-  if (!hydrated) {
-    return <div className="obrc-container py-8 text-[14px] text-[#555555]">Loading…</div>;
-  }
-  if (!staffUser || !staffRole) {
-    return <StaffPlainNotFound />;
-  }
-
-  const runImmediate = (id: string, target: ApplicationStatus) => {
-    setActionError(null);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
     try {
-      staffUpdateMemStatus(id, target, '');
-      showNotice(`Membership application ${id} updated to ${target}.`);
+      const response = await fetch('/api/staff/membership-applications', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to load membership applications.');
+      setApplications(Array.isArray(result.applications) ? result.applications : []);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Transition failed.');
+      setError(err instanceof Error ? err.message : 'Unable to load applications.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { if (staffUser && staffRole) void load(); }, [staffUser, staffRole, load]);
+
+  const rows = useMemo(() => applications.filter((item) => {
+    if (status !== 'all' && item.status !== status) return false;
+    const haystack = [item.id, item.data.fullName, item.data.email, item.data.affiliation, item.data.country]
+      .filter(Boolean).join(' ').toLowerCase();
+    return haystack.includes(query.toLowerCase());
+  }), [applications, status, query]);
+
+  const updateStatus = async (applicationId: string, nextStatus: 'pending' | 'approved' | 'declined') => {
+    setBusy(applicationId);
+    setError('');
+    try {
+      const response = await fetch('/api/staff/membership-applications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ applicationId, status: nextStatus }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to update application.');
+      await load();
+      showNotice(`Membership application updated: ${nextStatus}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update application.');
+    } finally {
+      setBusy('');
     }
   };
 
-  const confirmPending = () => {
-    if (!pendingAction) return;
-    const needsNote =
-      pendingAction.targetStatus === 'Declined' ||
-      pendingAction.targetStatus === 'Additional Information Requested';
-    if (needsNote && !modalNote.trim()) {
-      setModalError('A plain decision note visible to the applicant is required.');
-      return;
-    }
-    try {
-      staffUpdateMemStatus(pendingAction.id, pendingAction.targetStatus, modalNote);
-      showNotice(`Membership application ${pendingAction.id} updated to ${pendingAction.targetStatus}.`);
-      setPendingAction(null);
-      setModalNote('');
-      setModalError(null);
-    } catch (err) {
-      setModalError(err instanceof Error ? err.message : 'Unable to update status.');
-    }
-  };
+  if (!hydrated || (staffUser && loading && applications.length === 0)) {
+    return <div className="obrc-container py-8 text-[14px] text-[#555555]">Loading membership applications…</div>;
+  }
+  if (!staffUser || !staffRole) return <StaffPlainNotFound />;
 
   return (
     <div className="obrc-container py-6 space-y-4">
       <div className="border-b border-[#D7DBE0] pb-3">
         <h1 className="text-[24px] font-bold text-[#1A1A1A]">Membership Applications</h1>
-        <p className="text-[13px] text-[#555555]">
-          Review submitted community membership applications. Approving creates or updates
-          an active Member record with an <code>OBRC-MEM-YYYY-NNNN</code> ID and expiry
-          date.
-        </p>
+        <p className="text-[13px] text-[#555555]">Staff review of applications submitted by OBRC community members. Drafts are excluded from this queue.</p>
       </div>
-
-      {actionError && (
-        <div role="alert" className="border border-[#8B1E1E] bg-[#FBEAEA] px-3 py-2 text-[13px] text-[#7A1C1C]">
-          {actionError}
-        </div>
-      )}
-
-      {/* Dense filter bar */}
-      <div className="border border-[#D7DBE0] bg-[#F7F8FA] p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-[12px]">
-        <div className="lg:col-span-2">
-          <label htmlFor="mem-q" className="block font-bold mb-1">
-            Search name or ID
-          </label>
-          <input
-            id="mem-q"
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="OBRC-MEM-..., applicant name"
-            className="obrc-input w-full h-[32px]"
-          />
-        </div>
-        <div>
-          <label htmlFor="mem-status" className="block font-bold mb-1">
-            Status
-          </label>
-          <select
-            id="mem-status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'all' | ApplicationStatus)}
-            className="obrc-select w-full h-[32px]"
-          >
-            <option value="all">All submitted</option>
-            {APPLICATION_STATUSES.filter((s) => s !== 'Draft').map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="mem-cat" className="block font-bold mb-1">
-            Category
-          </label>
-          <select
-            id="mem-cat"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value as 'all' | MembershipCategory)}
-            className="obrc-select w-full h-[32px]"
-          >
-            <option value="all">All categories</option>
-            {MEMBERSHIP_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="mem-country" className="block font-bold mb-1">
-            Country
-          </label>
-          <select
-            id="mem-country"
-            value={countryFilter}
-            onChange={(e) => setCountryFilter(e.target.value)}
-            className="obrc-select w-full h-[32px]"
-          >
-            <option value="all">All countries</option>
-            {countries.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="mem-sort" className="block font-bold mb-1">
-            Sort
-          </label>
-          <select
-            id="mem-sort"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as 'recent' | 'oldest' | 'name')}
-            className="obrc-select w-full h-[32px]"
-          >
-            <option value="recent">Most recent</option>
-            <option value="oldest">Oldest</option>
-            <option value="name">Name (A–Z)</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="mem-from" className="block font-bold mb-1">
-            Date from
-          </label>
-          <input
-            id="mem-from"
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="obrc-input w-full h-[32px]"
-          />
-        </div>
-        <div>
-          <label htmlFor="mem-to" className="block font-bold mb-1">
-            Date to
-          </label>
-          <input
-            id="mem-to"
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="obrc-input w-full h-[32px]"
-          />
-        </div>
+      {error && <div role="alert" className="border border-[#8B1E1E] bg-[#FBEAEA] px-3 py-2 text-[13px] text-[#7A1C1C]">{error}</div>}
+      <div className="border border-[#D7DBE0] bg-[#F7F8FA] p-3 grid grid-cols-1 sm:grid-cols-[1fr_200px_auto] gap-2">
+        <input aria-label="Search applications" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search applicant, institution or ID" className="obrc-input h-[36px]" />
+        <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="obrc-select h-[36px]">
+          <option value="all">All submitted</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="declined">Declined</option>
+          <option value="withdrawn">Withdrawn</option>
+        </select>
+        <button type="button" onClick={() => void load()} className="obrc-btn obrc-btn-sm">Refresh</button>
       </div>
-
+      {loading && <p className="text-[13px] text-[#555555]">Refreshing…</p>}
       {rows.length === 0 ? (
-        <div className="border border-[#D7DBE0] bg-[#F7F8FA] p-5 text-[14px] text-[#555555]">
-          No membership applications match the current filters.
-        </div>
+        <div className="border border-[#D7DBE0] bg-[#F7F8FA] p-5 text-[14px] text-[#555555]">No applications match the selected filters.</div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="obrc-table text-[12px]">
-            <thead>
-              <tr>
-                <th className="w-[155px]">Application ID</th>
-                <th>Applicant</th>
-                <th>Institution</th>
-                <th>Country</th>
-                <th>Category</th>
-                <th>Status</th>
-                <th>Submitted</th>
-                <th>Updated</th>
-                <th className="w-[260px]">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((app) => {
-                const allowed = ALLOWED_STAFF_APP_TRANSITIONS[app.status] || [];
-                return (
-                  <tr key={app.id}>
-                    <td className="font-semibold tabular-nums whitespace-nowrap">
-                      <Link
-                        href={`/staff/membership-applications/${encodeURIComponent(app.applicationId)}`}
-                        className="obrc-link"
-                      >
-                        {app.applicationId}
-                      </Link>
-                    </td>
-                    <td>
-                      <div className="font-semibold">{app.fullName}</div>
-                      <div className="text-[#555555]">{app.email}</div>
-                    </td>
-                    <td>{app.affiliation}</td>
-                    <td className="whitespace-nowrap">{app.country}</td>
-                    <td className="whitespace-nowrap">{categoryLabel(app.category)}</td>
-                    <td>
-                      <ApplicationStatusBadge status={app.status} />
-                    </td>
-                    <td className="tabular-nums whitespace-nowrap">{app.submittedAt || '—'}</td>
-                    <td className="tabular-nums whitespace-nowrap">{app.updatedAt}</td>
-                    <td>
-                      <div className="flex flex-wrap gap-1.5">
-                        <Link
-                          href={`/staff/membership-applications/${encodeURIComponent(app.applicationId)}`}
-                          className="obrc-btn obrc-btn-sm"
-                        >
-                          View
-                        </Link>
-                        {allowed.includes('Under Review') && (
-                          <button
-                            type="button"
-                            onClick={() => runImmediate(app.applicationId, 'Under Review')}
-                            className="obrc-btn obrc-btn-sm"
-                          >
-                            Mark Under Review
-                          </button>
-                        )}
-                        {allowed.includes('Additional Information Requested') && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalNote('');
-                              setModalError(null);
-                              setPendingAction({
-                                id: app.applicationId,
-                                name: app.fullName,
-                                targetStatus: 'Additional Information Requested',
-                              });
-                            }}
-                            className="obrc-btn obrc-btn-sm"
-                          >
-                            Request Info
-                          </button>
-                        )}
-                        {allowed.includes('Approved') && (
-                          <button
-                            type="button"
-                            onClick={() => runImmediate(app.applicationId, 'Approved')}
-                            className="obrc-btn obrc-btn-primary obrc-btn-sm"
-                          >
-                            Approve
-                          </button>
-                        )}
-                        {allowed.includes('Declined') && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalNote('');
-                              setModalError(null);
-                              setPendingAction({
-                                id: app.applicationId,
-                                name: app.fullName,
-                                targetStatus: 'Declined',
-                              });
-                            }}
-                            className="obrc-btn obrc-btn-danger obrc-btn-sm"
-                          >
-                            Decline
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="space-y-3">
+          {rows.map((app) => (
+            <article key={app.id} className="border border-[#D7DBE0] bg-white p-4 space-y-3">
+              <div className="flex flex-wrap justify-between gap-2">
+                <div>
+                  <h2 className="font-bold text-[15px]">{app.data.fullName || 'Applicant name not supplied'}</h2>
+                  <p className="text-[12px] text-[#555555]">{app.data.email || 'Email unavailable'} · {app.id}</p>
+                </div>
+                <span className="text-[12px] font-bold uppercase">{app.status}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[13px]">
+                <p><strong>Affiliation:</strong> {app.data.affiliation || '—'}</p>
+                <p><strong>Position:</strong> {app.data.position || '—'}</p>
+                <p><strong>Country:</strong> {app.data.country || '—'}</p>
+                <p><strong>Category:</strong> {categoryLabel(app.data.category)}</p>
+                <p><strong>ORCID:</strong> {app.data.orcid || '—'}</p>
+                <p><strong>Phone:</strong> {app.data.phone || '—'}</p>
+              </div>
+              <div className="text-[13px] space-y-1">
+                <p><strong>Motivation:</strong></p>
+                <p className="whitespace-pre-wrap">{app.data.motivation || app.statement || '—'}</p>
+                <p><strong>Intended contribution:</strong></p>
+                <p className="whitespace-pre-wrap">{app.data.intendedContribution || '—'}</p>
+                {app.data.relevantExperience && <><p><strong>Relevant experience:</strong></p><p className="whitespace-pre-wrap">{app.data.relevantExperience}</p></>}
+              </div>
+              <p className="text-[11px] text-[#666666]">Submitted: {new Date(app.createdAt).toLocaleString()} · Last updated: {new Date(app.updatedAt).toLocaleString()}</p>
+              {app.status === 'pending' && (
+                <div className="flex flex-wrap gap-2 border-t border-[#E2E5E9] pt-3">
+                  <button type="button" disabled={!!busy} onClick={() => void updateStatus(app.id, 'approved')} className="obrc-btn obrc-btn-primary obrc-btn-sm disabled:opacity-50">{busy === app.id ? 'Saving…' : 'Approve'}</button>
+                  <button type="button" disabled={!!busy} onClick={() => void updateStatus(app.id, 'declined')} className="obrc-btn obrc-btn-danger obrc-btn-sm disabled:opacity-50">Decline</button>
+                </div>
+              )}
+            </article>
+          ))}
         </div>
       )}
-
-      <ConfirmActionModal
-        open={Boolean(pendingAction)}
-        title={
-          pendingAction?.targetStatus === 'Declined'
-            ? 'Decline Membership Application'
-            : 'Request Additional Information'
-        }
-        message={
-          pendingAction
-            ? `Record "${pendingAction.targetStatus}" for ${pendingAction.name} (${pendingAction.id}).`
-            : ''
-        }
-        confirmLabel={
-          pendingAction?.targetStatus === 'Declined' ? 'Confirm Decline' : 'Send Request'
-        }
-        danger={pendingAction?.targetStatus === 'Declined'}
-        requireNote
-        noteValue={modalNote}
-        onChangeNote={(val) => {
-          setModalNote(val);
-          if (modalError) setModalError(null);
-        }}
-        noteError={modalError}
-        onConfirm={confirmPending}
-        onCancel={() => {
-          setPendingAction(null);
-          setModalNote('');
-          setModalError(null);
-        }}
-      />
     </div>
   );
 }
