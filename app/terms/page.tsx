@@ -1,41 +1,25 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
-
-export const metadata: Metadata = {
-  title: 'Terms and Conditions — OBRC',
-  description: 'Terms governing use of the Open BioMedical Research Circle platform.',
-};
-
+export const metadata: Metadata = { title: 'Terms and Conditions — OBRC', description: 'Terms governing use of the Open BioMedical Research Circle platform.' };
 export default function TermsPage() {
-  return (
-    <PolicyPageShell title="Terms and Conditions" lastUpdated="2026-12-30">
-      <p>These Terms and Conditions govern access to and use of the Open BioMedical Research Circle (OBRC) platform. By creating an account or using the platform, you agree to follow these terms and the related OBRC policies linked below. If you do not agree, do not create an account or use the platform.</p>
-      <h2>1. Eligibility and account responsibility</h2>
-      <p>You must provide accurate, current information when registering and keep your login credentials confidential. You are responsible for activity carried out through your account and must promptly notify OBRC if you suspect unauthorized access. Do not impersonate another person or create misleading profiles.</p>
-      <h2>2. Acceptable use</h2>
-      <p>You must use the platform lawfully and respectfully. You must not upload malicious code, attempt unauthorized access, interfere with platform operation, harass others, misuse personal information, or submit content that infringes another person's rights.</p>
-      <h2>3. Research submissions and author responsibilities</h2>
-      <p>You are responsible for the accuracy, originality, permissions, ethical declarations, authorship details, references, and supporting files in materials you submit. You must have authority to submit the material and must not knowingly submit fabricated, plagiarized, unlawfully obtained, confidential, or improperly identifiable participant data. Required ethics approval, consent, funding, and competing-interest information must be disclosed.</p>
-      <h2>4. Review, curation and repository status</h2>
-      <p>OBRC may screen, request revisions to, decline, restrict, correct, or remove submissions and records in accordance with its policies. Deposit screening or curation is not a guarantee of scientific validity and is not journal peer review. OBRC is a repository platform and does not represent that deposited work has been peer reviewed or endorsed.</p>
-      <h2>5. Intellectual property and deposit permissions</h2>
-      <p>You retain rights you hold in your work. When depositing material, you grant OBRC the permissions reasonably required to receive, store, preserve, display, index, and distribute the material according to the deposit licence selected and the platform's stated functions. You must ensure that the selected licence and any third-party material permissions are appropriate.</p>
-      <h2>6. Privacy and public records</h2>
-      <p>Personal information is handled as described in the Privacy Policy. Some bibliographic metadata and deposited content may become publicly accessible when a record is published or registered. Do not submit sensitive personal data or identifiable participant information unless you have a lawful basis and all required approvals and safeguards.</p>
-      <h2>7. Platform availability and changes</h2>
-      <p>OBRC may update, suspend, or discontinue platform features for maintenance, security, operational, or governance reasons. We will take reasonable steps to protect platform records, but uninterrupted availability cannot be guaranteed.</p>
-      <h2>8. Enforcement and account restrictions</h2>
-      <p>OBRC may investigate credible reports of misuse or research-integrity concerns and may restrict accounts, submissions, or records where reasonably necessary to protect users, participants, authors, and repository integrity.</p>
-      <h2>9. Related policies</h2>
-      <ul>
-        <li><a href="/privacy">Privacy Policy</a></li>
-        <li><a href="/ethics">Research Ethics &amp; Integrity</a></li>
-        <li><a href="/licence">Deposit Licence</a></li>
-        <li><a href="/corrections">Corrections &amp; Takedowns</a></li>
-      </ul>
-      <h2>10. Contact</h2>
-      <p>Questions about these terms may be sent to <a href="mailto:obrcofficial.info@gmail.com">obrcofficial.info@gmail.com</a>.</p>
-      <p className="mt-6 text-sm">These platform terms are operational guidance and do not replace applicable law or individualized legal advice.</p>
-    </PolicyPageShell>
-  );
+ return <PolicyPageShell title="Terms and Conditions" lastUpdated="2026-12-30">
+ <p><strong>Important status notice:</strong> OBRC is an independent, unincorporated research initiative operated by its founder. It is not represented as a registered company, society, trust, university, regulator or separate legal person. The operator's full legal particulars and service address must be completed and reviewed by Pakistani counsel before these terms are formally adopted as a final contract.</p>
+ <p>These Terms govern use of the OBRC website, account, submission platform, repository, membership programme and related services. By creating an account or using a restricted service, you confirm that you have authority to accept the applicable terms. If you do not agree, do not use that service. Electronic acceptance records may be retained.</p>
+ <h2>1. Eligibility and accurate information</h2><p>You must have legal capacity to agree, provide accurate information, maintain a secure account and promptly correct material errors. You may not impersonate another person, misrepresent qualifications or institutional affiliation, or claim authority to act for an author, institution or OBRC without permission. You are responsible for activity under your credentials except where applicable law provides otherwise.</p>
+ <h2>2. Nature and limitations of OBRC</h2><p>OBRC is an independent research initiative and repository service. It is not a university, degree-awarding institution, journal peer-review certification body, ethics committee, clinical service, regulator, professional licensing body or indexing service. Membership, profile display, submission, registration, screening or publication does not confer accreditation, employment, academic credit, professional licensure or institutional endorsement. Repository screening is not peer review unless a record expressly identifies a separate review process.</p>
+ <h2>3. User responsibilities</h2><p>You must comply with applicable law and all linked policies. You must not submit unlawful, defamatory, infringing, fabricated, plagiarised, malicious, confidential or improperly identifiable participant material. You must have authority and permissions for all files and declarations. You must not disrupt systems, bypass access controls, harvest personal data, harass users or misuse OBRC's name and logo.</p>
+ <h2>4. Submissions and author warranties</h2><p>By submitting, you represent that the information is accurate to the best of your knowledge; all listed authors have approved the submitted version and author order; you have authority to submit on their behalf; required ethics approval, consent, registration, funding, conflicts and data availability statements are accurate; and necessary third-party permissions have been obtained. You must disclose related or overlapping work and correct material errors promptly. Submission does not guarantee acceptance, publication, DOI assignment or indexing.</p>
+ <h2>5. Review and repository decisions</h2><p>OBRC may screen, request clarification or revision, decline, defer, restrict, correct or remove material for scope, completeness, ethics, integrity, privacy, legal, safety or operational reasons. Decisions should be documented and handled fairly, but OBRC does not guarantee a particular outcome. Records may retain version histories and editorial audit events. Publicly released files may be copied, cached and indexed by third parties.</p>
+ <h2>6. Intellectual property</h2><p>You retain rights you own. You grant the operator a non-exclusive, worldwide, royalty-free permission to receive, store, back up, preserve, display and distribute submitted content only as necessary to operate the repository and as authorised by the selected deposit licence. You warrant that you have authority to grant that permission. Third-party content remains subject to its own rights. See the <Link href="/licence">Deposit Licence</Link>.</p>
+ <h2>7. Privacy and public disclosure</h2><p>Information is handled under the <Link href="/privacy">Privacy Policy</Link>. Published records may expose author names, affiliations, abstracts, metadata and files selected for public access. Do not upload patient-identifiable or sensitive personal data to public fields. External copies may remain after a correction or takedown.</p>
+ <h2>8. Membership</h2><p>Membership is a discretionary participation status, not employment, partnership, agency, accreditation or a professional qualification. Members must comply with the Membership Policy and must not represent themselves as authorised OBRC representatives unless expressly appointed in writing.</p>
+ <h2>9. Suspension and termination</h2><p>OBRC may restrict accounts, submissions or access where reasonably necessary for policy violations, security, safety, integrity, legal compliance or platform operation. Where practicable, affected users will be informed of the concern and given a reasonable opportunity to respond. Urgent protective action may occur first, with review afterward.</p>
+ <h2>10. Availability and disclaimers</h2><p>The platform is provided subject to availability. OBRC does not warrant uninterrupted access, error-free operation, permanent preservation, fitness for a particular purpose, scientific correctness of user submissions or acceptance by any third party. Users must independently evaluate research before relying on it. Nothing excludes a warranty or liability that cannot lawfully be excluded.</p>
+ <h2>11. Liability</h2><p>To the maximum extent permitted by applicable law, the operator is not responsible for indirect or consequential loss arising from a user's reliance on a submission, third-party service interruption, unauthorised conduct beyond reasonable control or loss of external copies. This clause does not exclude liability for fraud, wilful misconduct, or any liability that cannot lawfully be limited. Nothing in these terms removes statutory rights or remedies.</p>
+ <h2>12. Changes and electronic notices</h2><p>Policies may be updated with a revised date. Material changes will be notified where practicable. Where law requires fresh consent, continued browsing will not substitute for affirmative acceptance. Notices may be sent to the verified account email or displayed within the platform.</p>
+ <h2>13. Governing law and disputes</h2><p>These terms are intended to be interpreted under the laws of Pakistan, subject to mandatory applicable law and the jurisdiction of competent courts. The operational base is Peshawar, Khyber Pakhtunkhwa. Users should first use the internal complaints process, without losing any right to approach a competent authority or court.</p>
+ <h2>14. Severability and entire agreement</h2><p>If any term is unenforceable, it should be narrowed or severed to the minimum extent necessary. The applicable policies and any specific written agreement form the relevant agreement for the service used. No waiver is effective unless recorded by an authorised operator.</p>
+ <h2>15. Contact</h2><p>Official contact: <a href="mailto:obrcofficial.info@gmail.com">obrcofficial.info@gmail.com</a>. See the full <Link href="/policies">Policies and Governance Framework</Link>.</p>
+ </PolicyPageShell>;
 }
