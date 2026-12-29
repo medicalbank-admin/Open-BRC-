@@ -15,6 +15,7 @@ type Application = {
   history: { id: string; status: string; actor: string; note: string; at: string }[];
   membershipCode: string | null;
   membershipExpiresAt: string | null;
+  approvalDocuments: { name: string; path: string; mimeType: string; size: number }[];
   createdAt: string;
   updatedAt: string;
 };
@@ -27,6 +28,7 @@ export function StaffMembershipDetail({ id }: { id: string }) {
   const [note, setNote] = useState('');
   const [visibility, setVisibility] = useState<'applicant' | 'internal'>('internal');
   const [busy, setBusy] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -42,6 +44,36 @@ export function StaffMembershipDetail({ id }: { id: string }) {
   }, [id]);
 
   useEffect(() => { if (staffUser && staffRole) void load(); }, [staffUser, staffRole, load]);
+
+  const uploadApprovalDocuments = async () => {
+    if (!selectedFiles.length) return;
+    const formData = new FormData();
+    formData.append('applicationId', id);
+    selectedFiles.forEach(file => formData.append('files', file));
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/staff/membership-applications/documents', { method: 'POST', body: formData });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to upload approval documents.');
+      setSelectedFiles([]);
+      await load();
+      showNotice('Approval documents uploaded securely.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to upload approval documents.');
+    } finally { setBusy(false); }
+  };
+
+  const downloadDocument = async (index: number) => {
+    try {
+      const response = await fetch(`/api/membership/applications/${id}/documents?index=${index}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to download document.');
+      window.open(result.url, '_blank', 'noopener,noreferrer');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to download document.');
+    }
+  };
 
   const act = async (status?: 'approved' | 'declined' | 'withdrawn') => {
     setBusy(true);
@@ -87,6 +119,33 @@ export function StaffMembershipDetail({ id }: { id: string }) {
           <p><strong>Relevant experience</strong></p><p className="whitespace-pre-wrap">{app.data.relevantExperience || '—'}</p>
         </div>
       </section>
+      {(app.status === 'pending' || app.approvalDocuments?.length > 0) && (
+        <section className="border border-[#D7DBE0] p-4 space-y-3">
+          <div>
+            <h2 className="font-bold">Approval documents</h2>
+            <p className="text-[12px] text-[#555555]">Attach up to three PDF, JPG or PNG files (maximum 10 MB each). The applicant can download these only after approval.</p>
+          </div>
+          {app.approvalDocuments?.length > 0 && (
+            <ul className="space-y-2 text-[13px]">
+              {app.approvalDocuments.map((doc, index) => (
+                <li key={doc.path} className="flex flex-wrap items-center justify-between gap-2 border border-[#D7DBE0] p-2">
+                  <span>{doc.name}</span>
+                  <button type="button" onClick={() => void downloadDocument(index)} className="obrc-link">Download</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {app.status === 'pending' && (app.approvalDocuments?.length || 0) < 3 && (
+            <div className="space-y-2">
+              <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                onChange={e => setSelectedFiles(Array.from(e.target.files || []).slice(0, 3 - (app.approvalDocuments?.length || 0)))}
+                className="block w-full text-[13px]" />
+              {selectedFiles.length > 0 && <p className="text-[12px]">{selectedFiles.length} file(s) selected</p>}
+              <button type="button" disabled={busy || selectedFiles.length === 0} onClick={() => void uploadApprovalDocuments()} className="obrc-btn obrc-btn-sm">Upload selected documents</button>
+            </div>
+          )}
+        </section>
+      )}
       {app.membershipCode && <section className="border border-[#2B5C34] bg-[#EDF5EE] p-3 text-[13px]"><strong>Approved membership:</strong> {app.membershipCode} · Expires {app.membershipExpiresAt || '—'}</section>}
       {app.status === 'pending' && (
         <section className="border border-[#244B73] bg-[#F7F8FA] p-4 space-y-2">
