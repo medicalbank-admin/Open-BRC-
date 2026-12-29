@@ -29,7 +29,7 @@ export async function GET() {
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   const ids = (rows || []).map(row => row.id);
   const { data: files, error: filesError } = ids.length
-    ? await supabase.from('manuscript_files').select('id, manuscript_id, original_filename, mime_type, size_bytes, file_role, sha256, created_at').in('manuscript_id', ids)
+    ? await supabase.from('manuscript_files').select('id, manuscript_id, original_filename, mime_type, size_bytes, file_role, category, sha256, created_at').in('manuscript_id', ids)
     : { data: [], error: null };
   if (filesError) return NextResponse.json({ error: filesError.message }, { status: 400 });
 
@@ -48,9 +48,9 @@ export async function GET() {
     const mappedFiles = storedFiles.map(file => ({
       id: file.id,
       submissionId: row.manuscript_code || row.id,
-      category: file.file_role === 'manuscript' ? 'main_manuscript'
+      category: file.category || (file.file_role === 'manuscript' ? 'main_manuscript'
         : file.file_role === 'cover_letter' ? 'cover_letter'
-        : file.file_role === 'figure' ? 'figures_tables' : 'supplementary',
+        : file.file_role === 'figure' ? 'figures_tables' : 'supplementary'),
       filename: file.original_filename,
       originalFilename: file.original_filename,
       mimeType: file.mime_type || 'application/octet-stream',
