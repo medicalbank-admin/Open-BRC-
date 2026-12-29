@@ -290,12 +290,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const syncUser = async () => {
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (!active) return;
-      if (!authUser) { setUser(null); setStaffUser(null); return; }
+      if (!authUser) { setUser(null); setStaffUser(null); setSubmissions([]); return; }
       const { data: profile } = await supabase.from('profiles').select('full_name, affiliation, role, created_at').eq('id', authUser.id).maybeSingle();
       if (!active || !profile) return;
       const mapped: User = { id: authUser.id, name: profile.full_name || authUser.email || 'OBRC Researcher', email: authUser.email || '', role: profile.role === 'admin' || profile.role === 'editor' ? profile.role : 'author', affiliation: profile.affiliation || undefined, createdAt: profile.created_at || new Date().toISOString() };
-      if (profile.role === 'admin' || profile.role === 'editor') { setStaffUser(mapped); setUser(null); }
-      else { setUser(mapped); setStaffUser(null); }
+      if (profile.role === 'admin' || profile.role === 'editor') {
+        setStaffUser(mapped);
+        setUser(null);
+        setSubmissions([]);
+      } else {
+        setUser(mapped);
+        setStaffUser(null);
+        const response = await fetch('/api/manuscripts', { cache: 'no-store' });
+        if (!active) return;
+        if (response.ok) {
+          const payload = await response.json();
+          setSubmissions(Array.isArray(payload.submissions) ? payload.submissions : []);
+        } else {
+          setSubmissions([]);
+          console.error('Unable to load author submissions:', await response.text());
+        }
+      }
     };
     void syncUser();
     const { data: { subscription } } = supabase.auth.onAuthStateChange(() => { void syncUser(); });
