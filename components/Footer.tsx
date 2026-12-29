@@ -155,8 +155,8 @@ export function Footer() {
                   Curation Advisory Board
                 </Link>
               </li>
-              <li className="text-[#555555]">repository@obrc-repository.org</li>
-              <li className="text-[#555555]">protocols@obrc-repository.org</li>
+              <li><a className="obrc-link" href="mailto:obrcofficial.info@gmail.com">obrcofficial.info@gmail.com</a></li>
+              
             </ul>
           </div>
         </div>
