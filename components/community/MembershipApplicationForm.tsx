@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -56,6 +56,42 @@ export function MembershipApplicationForm() {
   const [phase, setPhase] = useState<'edit' | 'review' | 'submitted'>('edit');
   const [submittedAppId, setSubmittedAppId] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const restoreDraft = async () => {
+      try {
+        const response = await fetch('/api/membership/applications', { cache: 'no-store' });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Unable to restore saved application.');
+        const applications = Array.isArray(result.applications) ? result.applications : [];
+        const draft = applications.find((item: any) => item.status === 'draft' && (!draftParam || item.id === draftParam))
+          || (!draftParam ? applications.find((item: any) => item.status === 'draft') : undefined);
+        if (!active || !draft) return;
+        const data = draft.application_data || {};
+        setBackendDraftId(draft.id);
+        setWorkingDraftId(draft.id);
+        setFullName(data.fullName || user.name || '');
+        setAffiliation(data.affiliation || user.affiliation || '');
+        setPosition(data.position || '');
+        setCountry(data.country || '');
+        setOrcid(data.orcid || '');
+        setPhone(data.phone || '');
+        setCategory(data.category || 'author_member');
+        setMotivation(data.motivation || '');
+        setIntendedContribution(data.intendedContribution || '');
+        setRelevantExperience(data.relevantExperience || '');
+        setAccurateInfo(data.declarations?.accurateInfo === true);
+        setAgreePolicies(data.declarations?.agreePolicies === true);
+        setConsentContact(data.declarations?.consentContact === true);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to restore saved application.');
+      }
+    };
+    void restoreDraft();
+    return () => { active = false; };
+  }, [user?.id, draftParam]);
+
 
   // Sync defaults once user / draft resolves without calling setState inside useEffect
   const syncKey = user ? `${user.id}:${existingDraft?.id || 'new'}` : '';
