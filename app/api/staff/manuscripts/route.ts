@@ -23,10 +23,11 @@ export async function GET() {
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   const ids = (rows || []).map(row => row.id);
   const authorIds = [...new Set((rows || []).map(row => row.corresponding_author_id))];
-  const [{ data: files }, { data: assignments }, { data: profiles }] = await Promise.all([
+  const [{ data: files }, { data: assignments }, { data: profiles }, { data: invitations }] = await Promise.all([
     ids.length ? supabase.from('manuscript_files').select('id, manuscript_id, original_filename, mime_type, size_bytes, file_role, category, sha256, created_at').in('manuscript_id', ids) : Promise.resolve({ data: [] as any[] }),
     ids.length ? supabase.from('editor_assignments').select('manuscript_id, editor_id, status').in('manuscript_id', ids).eq('status', 'active') : Promise.resolve({ data: [] as any[] }),
     authorIds.length ? supabase.from('profiles').select('id, full_name, affiliation').in('id', authorIds) : Promise.resolve({ data: [] as any[] }),
+    ids.length ? supabase.from('reviewer_invitations').select('id, manuscript_id, reviewer_name, reviewer_email, affiliation, due_at, status, created_at').in('manuscript_id', ids) : Promise.resolve({ data: [] as any[] }),
   ]);
   const editorIds = [...new Set((assignments || []).map(a => a.editor_id))];
   const { data: editorProfiles } = await supabase.from('profiles').select('id, full_name, affiliation').eq('role', 'editor');
@@ -55,9 +56,10 @@ export async function GET() {
       unstructuredAbstract: saved.unstructuredAbstract || row.abstract || '', keywords: row.keywords || [],
       highlights: saved.highlights || [], coverLetter: saved.coverLetter || '', suggestedReviewers: saved.suggestedReviewers || [], opposedReviewers: saved.opposedReviewers || [],
       files: storedFiles.map(file => ({ id: file.id, submissionId: row.manuscript_code || row.id, category: file.category || (file.file_role === 'manuscript' ? 'main_manuscript' : file.file_role === 'cover_letter' ? 'cover_letter' : file.file_role === 'figure' ? 'figures_tables' : 'supplementary'), filename: file.original_filename, originalFilename: file.original_filename, mimeType: file.mime_type || 'application/octet-stream', sizeBytes: Number(file.size_bytes || 0), uploadStatus: 'verified', checksum: file.sha256 || '', uploadedAt: file.created_at })),
+      reviewerAssignments: (invitations || []).filter(inv => inv.manuscript_id === row.id).map(inv => ({ id: inv.id, reviewerName: inv.reviewer_name, reviewerEmail: inv.reviewer_email, affiliation: inv.affiliation || '', dueDate: inv.due_at || '', status: inv.status === 'accepted' ? 'Accepted' : inv.status === 'declined' ? 'Declined' : 'Invited', assignedAt: inv.created_at.slice(0, 10) })),
       declarations: saved.declarations || { fundingStatement: '', conflictOfInterest: '', informedConsent: '', dataAvailabilityOption: 'on_request', dataAvailabilityStatement: '', priorPresentation: '', authorshipConfirmed: false },
       checklists: saved.checklists || { originalWork: false, notUnderConsideration: false, allAuthorsApproved: false, ethicsCompliance: false, reportingGuideline: '', finalSubmissionConfirmed: false },
-      status: STATUS[row.status] || 'Draft', revisionRounds: [], reviewerAssignments: [], decisionLetters: [], editorialHistory: saved.editorialHistory || [],
+      status: STATUS[row.status] || 'Draft', revisionRounds: [], decisionLetters: [], editorialHistory: saved.editorialHistory || [],
       submittedAt: row.submitted_at ? row.submitted_at.slice(0, 10) : undefined, updatedAt: (row.updated_at || row.created_at).slice(0, 10),
     };
   });
