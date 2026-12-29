@@ -766,9 +766,9 @@ export function StaffAdvisorsManager() {
         }
         message={
           confirmState?.type === 'unpublish'
-            ? `Unpublish "${selected.advisor.fullName}" from the public /advisors directory?`
+            ? `Unpublish "${confirmState.advisor.fullName}" from the public /advisors directory?`
             : confirmState
-            ? `Permanently delete "${selected.advisor.fullName}"? This action is recorded in the audit log.`
+            ? `Permanently delete "${confirmState.advisor.fullName}"? This action is recorded in the audit log.`
             : ''
         }
         confirmLabel={confirmState?.type === 'unpublish' ? 'Unpublish' : 'Delete'}
