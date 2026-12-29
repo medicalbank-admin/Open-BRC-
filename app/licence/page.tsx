@@ -1,47 +1,20 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
-
-export const metadata: Metadata = {
-  title: 'Deposit Licence — OBRC',
-  description: 'Licensing options and repository deposit terms for OBRC records.',
-};
-
+export const metadata: Metadata = { title: 'Deposit Licence — OBRC', description: 'Copyright, deposit permissions and reuse conditions for OBRC records.' };
 export default function LicencePage() {
-  return (
-    <PolicyPageShell title="Deposit Licence">
-      <p>
-        Authors retain copyright to their deposited works while granting OBRC a
-        non-exclusive, perpetual licence to host, index, preserve, and distribute the
-        record and its version history according to the licence selected at deposit.
-      </p>
-      <h2>Supported licences</h2>
-      <ul>
-        <li>
-          <strong>CC BY 4.0:</strong> Permits redistribution and adaptation with credit to
-          the original authors.
-        </li>
-        <li>
-          <strong>CC BY-NC 4.0:</strong> Permits non-commercial redistribution and
-          adaptation with credit.
-        </li>
-        <li>
-          <strong>CC BY-SA 4.0:</strong> Permits adaptation provided derivatives carry the
-          same licence.
-        </li>
-        <li>
-          <strong>CC0 1.0 Public Domain:</strong> Waives copyright restrictions to the
-          extent permitted by law.
-        </li>
-        <li>
-          <strong>All rights reserved (deposit copy):</strong> Viewable for archival and
-          reading purposes without reuse rights beyond statutory exceptions.
-        </li>
-      </ul>
-      <h2>Bibliographic metadata</h2>
-      <p>
-        Core bibliographic metadata (titles, author names, identifiers, dates, and record
-        state labels) are released under CC0 1.0 to support indexing and citation.
-      </p>
-    </PolicyPageShell>
-  );
+ return <PolicyPageShell title="Copyright, Deposit and Licensing Policy" lastUpdated="2026-12-30">
+ <p>This policy explains the permissions required to deposit material in the OBRC repository. It is not a transfer of copyright. Authors retain copyright and other rights they own unless a separate written agreement states otherwise.</p>
+ <h2>1. Depositor authority</h2><p>The person depositing a work warrants that they are an author, copyright owner, authorised representative or otherwise entitled to make the deposit and grant the permissions described here. The depositor must obtain any necessary consent from co-authors, employers, funders, publishers and third-party rights holders. A corresponding author must not assume that their role automatically gives them authority to license every co-author's contribution.</p>
+ <h2>2. Repository permission</h2><p>By completing a deposit, the depositor grants the OBRC operator a non-exclusive, worldwide, royalty-free permission to receive, store, reproduce for backup and preservation, migrate formats, create technical derivatives needed for accessibility or integrity, display, make available, distribute and communicate the deposited material to the public where the record is designated public. These permissions are limited to operating, maintaining, preserving, securing and providing the repository and continue for the period the record is maintained, subject to applicable law and any valid takedown or restriction.</p>
+ <h2>3. Public reuse licence</h2><p>The public reuse licence is the licence expressly selected and displayed for each record. Users must check the record-level licence before reuse. The availability of a PDF or webpage does not by itself mean that unrestricted reuse is permitted.</p>
+ <h2>4. Creative Commons options</h2><ul><li><strong>CC BY 4.0:</strong> Reuse and adaptation, including commercial reuse, are permitted subject to attribution and licence conditions.</li><li><strong>CC BY-NC 4.0:</strong> Reuse and adaptation are permitted for non-commercial purposes, subject to attribution and licence conditions.</li><li><strong>CC BY-SA 4.0:</strong> Reuse and adaptation are permitted subject to attribution and share-alike requirements.</li><li><strong>CC0 1.0:</strong> A public-domain dedication/waiver to the fullest extent legally possible; fallback licence terms apply where waiver is ineffective.</li><li><strong>All rights reserved:</strong> No general reuse permission is granted beyond rights or exceptions available under applicable law.</li></ul><p>These descriptions are summaries, not substitutes for the full legal licence text. The full licence version must be linked on each public record.</p>
+ <h2>5. Third-party material</h2><p>Authors must identify third-party images, tables, instruments, maps, datasets, software, trademarks and other protected material and obtain permission or establish a valid legal basis for inclusion and public distribution. A Creative Commons licence selected for the manuscript does not automatically apply to separately credited third-party content. If permission is unavailable, remove or replace the material or clearly mark its exclusion from the licence.</p>
+ <h2>6. Funder and publisher restrictions</h2><p>Authors must check grant conditions, employment agreements, publisher agreements, embargoes and prior licences before deposit. They must not grant OBRC rights that conflict with a prior exclusive licence or legal obligation. Where an embargo applies, the depositor must disclose it and request an appropriate restricted-access arrangement before public release.</p>
+ <h2>7. Metadata</h2><p>Bibliographic metadata may be made available under CC0 1.0 only where the depositor has authority and applicable law permits. Metadata may include title, author names, affiliations, abstract, keywords, dates, identifiers and record status. Personal information unrelated to scholarly identification will not be intentionally placed in open metadata.</p>
+ <h2>8. Versioning, preservation and takedown</h2><p>OBRC may preserve deposited versions, checksums, audit history and correction notices to maintain provenance. A correction, withdrawal or retraction does not automatically revoke a public licence already granted to lawful recipients, to the extent the licence terms provide otherwise. OBRC may restrict or remove material where legally required or necessary to address serious privacy, safety or rights concerns. Copies already downloaded or indexed may remain beyond OBRC's control.</p>
+ <h2>9. Rights complaints</h2><p>A rights holder may submit a reasoned claim to obrcofficial.info@gmail.com identifying the work, specific material, rights held, basis of the claim and requested remedy. OBRC may temporarily restrict access while assessing a credible claim, request supporting evidence and notify the depositor. Knowingly false claims may be rejected.</p>
+ <h2>10. No implied endorsement</h2><p>Deposit or display does not imply OBRC ownership, endorsement, validation or acceptance of the work's conclusions. The depositor remains responsible for the content and permissions.</p>
+ <p>See the <Link href="/policies">full Policies and Governance Framework</Link> and <Link href="/terms">Terms and Conditions</Link>.</p>
+ </PolicyPageShell>;
 }
