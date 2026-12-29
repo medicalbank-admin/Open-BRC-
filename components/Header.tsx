@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { useApp } from './AppContext';
@@ -68,28 +69,22 @@ export function Header() {
 
   return (
     <header className="bg-white border-b border-[#D7DBE0]">
-      <div className="obrc-container flex items-center justify-between min-h-[56px] md:min-h-[76px] py-2 gap-3">
-        {/* Large high-contrast OBRC Logo (min 56px desktop, 40px mobile, >=12px clear space) */}
+      <div className="obrc-container flex items-center justify-between min-h-[76px] md:min-h-[104px] py-2 gap-3">
         <Link
           href="/"
           onClick={closeMenus}
-          className="flex items-center gap-3 shrink-0 no-underline text-[#1A1A1A] min-h-[40px] md:min-h-[56px] pr-3"
-          aria-label="OBRC — Open BioMedical Research Circle Home"
+          className="relative flex items-center shrink-0 w-[205px] h-[64px] md:w-[290px] md:h-[88px] no-underline"
+          aria-label="Open BioMedical Research Circle Home"
         >
-          <div
-            className="flex items-center justify-center bg-[#244B73] text-white font-bold tracking-[0.06em] border border-[#1B3A5A] h-[40px] w-[40px] md:h-[56px] md:w-[56px] text-[15px] md:text-[20px] shrink-0"
-            aria-hidden="true"
-          >
-            OB
-          </div>
-          <div className="flex flex-col justify-center leading-tight">
-            <span className="font-bold text-[26px] md:text-[32px] tracking-[0.02em] leading-none text-[#1A1A1A]">
-              OBRC
-            </span>
-            <span className="text-[11px] md:text-[12px] text-[#555555] leading-tight mt-[2px] whitespace-nowrap">
-              Open BioMedical Research Circle
-            </span>
-          </div>
+          <Image
+            src="/IMG_7220.jpeg"
+            alt="Open BioMedical Research Circle official logo"
+            width={580}
+            height={176}
+            priority
+            sizes="(max-width: 768px) 205px, 290px"
+            className="h-full w-full object-contain object-left"
+          />
         </Link>
 
         {/* Desktop navigation */}
