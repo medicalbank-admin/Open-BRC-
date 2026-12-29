@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   if (!draft || typeof draft !== 'object') return NextResponse.json({ error: 'Draft data is required.' }, { status: 400 });
   if (typeof draft.title !== 'string' || draft.title.length > 1000) return NextResponse.json({ error: 'Invalid manuscript title.' }, { status: 400 });
 
-  const { data: profile } = await supabase.from('profiles').select('id, full_name, email').eq('id', user.id).maybeSingle();
+  const { data: profile } = await supabase.from('profiles').select('id, full_name').eq('id', user.id).maybeSingle();
   if (!profile) return NextResponse.json({ error: 'Your author profile is not ready. Confirm your email and sign in again.' }, { status: 409 });
 
   const metadata = {
