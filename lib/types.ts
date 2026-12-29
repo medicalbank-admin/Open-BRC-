@@ -532,6 +532,7 @@ export interface StructuredAbstractFields {
 }
 
 export interface Submission {
+  backendId?: string;
   submissionId: string; // OBRC-M-YYYY-NNNN (or DRAFT-... while unsent, replaced on submit or kept cleanly)
   userId: string;
   assignedEditorId?: string;
