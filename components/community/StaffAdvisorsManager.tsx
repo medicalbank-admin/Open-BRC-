@@ -83,19 +83,27 @@ function fromAdvisor(a: Advisor): AdvisorFormState {
 }
 
 export function StaffAdvisorsManager() {
-  const {
-    staffUser,
-    staffRole,
-    hydrated,
-    advisors,
-    staffAddAdvisor,
-    staffEditAdvisor,
-    staffPublishAdvisorEntry,
-    staffUnpublishAdvisorEntry,
-    staffRemoveAdvisorEntry,
-    staffMoveAdvisorOrder,
-    showNotice,
-  } = useApp();
+  const { staffUser, staffRole, hydrated, showNotice } = useApp();
+  const [advisors, setAdvisors] = useState<Advisor[]>([]);
+  const [loadingProfiles, setLoadingProfiles] = useState(true);
+  const loadProfiles = async () => {
+    setLoadingProfiles(true);
+    try {
+      const response = await fetch('/api/staff/advisors', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to load governance profiles.');
+      setAdvisors((result.profiles || []).map((p: any) => ({
+        id: p.id, slug: p.slug, fullName: p.full_name, roleType: p.role_type,
+        institution: p.institution, department: p.department || undefined, country: p.country,
+        termStart: p.term_start, termEnd: p.term_end || undefined, photoUrl: p.photo_url,
+        photoAlt: p.photo_alt, bio: p.bio, statement: p.statement || '',
+        publicLinks: p.public_links || [], published: p.published, order: p.display_order,
+      })));
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unable to load profiles.');
+    } finally { setLoadingProfiles(false); }
+  };
+  React.useEffect(() => { if (staffUser && staffRole) void loadProfiles(); }, [staffUser, staffRole]);
 
   const searchParams = useSearchParams();
   const rawRole = searchParams.get('roleType') || 'all';
@@ -132,7 +140,7 @@ export function StaffAdvisorsManager() {
     );
   }, [advisors, roleFilter, publishedFilter, countryFilter, q, staffUser, staffRole]);
 
-  if (!hydrated) {
+  if (!hydrated || loadingProfiles) {
     return <div className="obrc-container py-8 text-[14px] text-[#555555]">Loading…</div>;
   }
   if (!staffUser || !staffRole) {
@@ -157,7 +165,7 @@ export function StaffAdvisorsManager() {
     setForm({ ...form, publicLinks: form.publicLinks.filter((_, i) => i !== idx) });
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form) return;
     setFormError(null);
@@ -185,7 +193,7 @@ export function StaffAdvisorsManager() {
       published: form.published,
     };
 
-    if (payload.published) {
+    if (!payload.photoUrl) { setFormError('A profile photograph is required.'); return; }\n    if (payload.bio.length < 100) { setFormError('Please enter a complete biography of at least 100 characters.'); return; }\n    if (payload.published) {
       const err = validateAdvisorForPublish(payload);
       if (err) {
         setFormError(err);
@@ -197,13 +205,15 @@ export function StaffAdvisorsManager() {
     }
 
     try {
-      if (form.id) {
-        staffEditAdvisor(form.id, payload);
-        showNotice(`Updated "${payload.fullName}".`);
-      } else {
-        staffAddAdvisor(payload);
-        showNotice(`Created "${payload.fullName}".`);
-      }
+      const response = await fetch('/api/staff/advisors', {
+        method: form.id ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, id: form.id }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to save profile.');
+      await loadProfiles();
+      showNotice(form.id ? `Updated "${payload.fullName}".` : `Created "${payload.fullName}".`);
       setForm(null);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Unable to save entry.');
@@ -212,39 +222,42 @@ export function StaffAdvisorsManager() {
 
   const handlePublish = (a: Advisor) => {
     setActionError(null);
-    try {
-      staffPublishAdvisorEntry(a.id);
-      showNotice(`Published "${a.fullName}" to /advisors.`);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to publish entry.');
-    }
+    void (async () => {
+      try {
+        const response = await fetch('/api/staff/advisors', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...a, published: true, id: a.id }) });
+        const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Unable to publish.');
+        await loadProfiles(); showNotice(`Published "${a.fullName}" to /advisors.`);
+      } catch (err) { setActionError(err instanceof Error ? err.message : 'Unable to publish entry.'); }
+    })();
   };
 
   const handleMove = (a: Advisor, direction: 'up' | 'down') => {
     setActionError(null);
-    try {
-      staffMoveAdvisorOrder(a.id, direction);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to reorder entry.');
-    }
+    const ordered = [...advisors].sort((x,y) => x.order-y.order);
+    const index = ordered.findIndex(x => x.id === a.id);
+    const target = direction === 'up' ? index-1 : index+1;
+    if (target < 0 || target >= ordered.length) return;
+    const swapped = [...ordered]; [swapped[index], swapped[target]] = [swapped[target], swapped[index]];
+    void Promise.all(swapped.map((item, i) => fetch('/api/staff/advisors', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...item, order: (i+1)*10, id: item.id }) }))).then(loadProfiles).catch(() => setActionError('Unable to reorder profiles.'));
   };
 
   const handleConfirm = () => {
     if (!confirmState) return;
     setActionError(null);
-    try {
-      if (confirmState.type === 'unpublish') {
-        staffUnpublishAdvisorEntry(confirmState.advisor.id);
-        showNotice(`Unpublished "${confirmState.advisor.fullName}".`);
-      } else {
-        staffRemoveAdvisorEntry(confirmState.advisor.id);
-        showNotice(`Deleted "${confirmState.advisor.fullName}".`);
-      }
-      setConfirmState(null);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Action failed.');
-      setConfirmState(null);
-    }
+    void (async () => {
+      try {
+        if (confirmState.type === 'unpublish') {
+          const response = await fetch('/api/staff/advisors', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...confirmState.advisor, id: confirmState.advisor.id, published: false }) });
+          const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Unable to unpublish.');
+          showNotice(`Unpublished "${confirmState.advisor.fullName}".`);
+        } else {
+          const response = await fetch('/api/staff/advisors', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: confirmState.advisor.id }) });
+          const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Unable to delete.');
+          showNotice(`Deleted "${confirmState.advisor.fullName}".`);
+        }
+        await loadProfiles(); setConfirmState(null);
+      } catch (err) { setActionError(err instanceof Error ? err.message : 'Action failed.'); setConfirmState(null); }
+    })();
   };
 
   return (
@@ -505,7 +518,7 @@ export function StaffAdvisorsManager() {
           <div className="border-t border-[#D7DBE0] pt-3 space-y-3">
             <PhotoUploader
               id="adv-photo"
-              label="Portrait photo (optional)"
+              label="Portrait photograph (required)"
               photoUrl={form.photoUrl}
               photoAlt={form.photoAlt}
               onChangePhoto={(url) => setForm({ ...form, photoUrl: url })}
