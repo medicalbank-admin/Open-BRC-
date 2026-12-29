@@ -28,6 +28,10 @@ export async function GET() {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   const ids = (rows || []).map(row => row.id);
+  const { data: publishedRows } = ids.length
+    ? await supabase.from('repository_records').select('manuscript_id, obrc_id').in('manuscript_id', ids)
+    : { data: [] as any[] };
+  const publishedMap = new Map((publishedRows || []).map(row => [row.manuscript_id, row.obrc_id]));
   const { data: files, error: filesError } = ids.length
     ? await supabase.from('manuscript_files').select('id, manuscript_id, original_filename, mime_type, size_bytes, file_role, category, sha256, created_at').in('manuscript_id', ids)
     : { data: [], error: null };
@@ -108,6 +112,7 @@ export async function GET() {
         ethicsCompliance: false, reportingGuideline: '', finalSubmissionConfirmed: false,
       },
       status: STATUS[row.status] || 'Draft',
+      publishedRecordId: publishedMap.get(row.id),
       revisionRounds: [],
       reviewerAssignments: [],
       decisionLetters: [],
