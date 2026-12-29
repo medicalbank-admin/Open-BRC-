@@ -134,7 +134,7 @@ export function StaffMembershipQueue() {
             <article key={app.id} className="border border-[#D7DBE0] bg-white p-4 space-y-3">
               <div className="flex flex-wrap justify-between gap-2">
                 <div>
-                  <h2 className="font-bold text-[15px]">{app.data.fullName || 'Applicant name not supplied'}</h2>
+                  <h2 className="font-bold text-[15px]"><a href={`/staff/membership-applications/${encodeURIComponent(app.id)}`} className="obrc-link">{app.data.fullName || 'Applicant name not supplied'}</a></h2>
                   <p className="text-[12px] text-[#555555]">{app.data.email || 'Email unavailable'} · {app.id}</p>
                 </div>
                 <span className="text-[12px] font-bold uppercase">{app.status}</span>
