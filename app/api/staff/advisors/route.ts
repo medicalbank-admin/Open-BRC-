@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
 const BUCKET = 'governance-portraits';
-const required = ['fullName','slug','roleType','institution','country','termStart','photoUrl','photoAlt','bio'];
+const required = ['fullName','slug','roleType','institution','country','termStart','photoUrl','bio'];
 
 async function staffClient() {
   const supabase = await createClient();
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       slug: body.slug.trim(), full_name: body.fullName.trim(), role_type: body.roleType,
       institution: body.institution.trim(), department: body.department?.trim() || null,
       country: body.country.trim(), term_start: body.termStart, term_end: body.termEnd || null,
-      photo_url: photo, photo_alt: body.photoAlt.trim(), bio: body.bio.trim(),
+      photo_url: photo, photo_alt: body.photoAlt?.trim() || `Portrait of ${body.fullName.trim()}`, bio: body.bio.trim(),
       statement: body.statement?.trim() || '', public_links: body.publicLinks,
       published: Boolean(body.published), display_order: Number(body.order) || 100,
       updated_at: new Date().toISOString(),
