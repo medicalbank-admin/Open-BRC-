@@ -1,9 +1,22 @@
 import Link from 'next/link';
+import Image from 'next/image';
 
 export function Footer() {
   return (
     <footer className="border-t border-[#D7DBE0] bg-[#F7F8FA] text-[#1A1A1A] text-[12px] mt-10">
-      <div className="obrc-container py-6">
+      <div className="obrc-container py-7">
+        <div className="pb-6 mb-6 border-b border-[#D7DBE0]">
+          <Link href="/" aria-label="Open BioMedical Research Circle Home" className="inline-flex">
+            <Image
+              src="/IMG_7220.jpeg"
+              alt="Open BioMedical Research Circle official logo"
+              width={620}
+              height={188}
+              sizes="(max-width: 768px) 240px, 310px"
+              className="w-[240px] h-[74px] md:w-[310px] md:h-[94px] object-contain object-left"
+            />
+          </Link>
+        </div>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-6 pb-5 border-b border-[#D7DBE0]">
           <div>
             <h2 className="font-bold text-[12px] uppercase tracking-[0.04em] text-[#1A1A1A] mb-2">
