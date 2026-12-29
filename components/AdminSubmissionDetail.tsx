@@ -181,26 +181,38 @@ export function AdminSubmissionDetail({ submissionId }: { submissionId: string }
     }
   };
 
-  const handleInviteReviewer = (e: React.FormEvent) => {
+  const handleInviteReviewer = async (e: React.FormEvent) => {
     e.preventDefault();
     setRevErr(null);
     if (!revName.trim() || !revEmail.trim() || !revDueDate) {
       setRevErr('Reviewer name, email, and due date are required.');
       return;
     }
+    if (!submission.backendId) {
+      setRevErr('This record is not connected to a backend manuscript.');
+      return;
+    }
     try {
-      editorialInviteReviewer(submission.submissionId, {
-        reviewerName: revName,
-        reviewerEmail: revEmail,
-        affiliation: revAffiliation || 'Independent Reviewer',
-        dueDate: revDueDate,
+      const response = await fetch('/api/staff/manuscripts/invite-reviewer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          manuscriptId: submission.backendId,
+          reviewerName: revName,
+          reviewerEmail: revEmail,
+          affiliation: revAffiliation || 'Independent Reviewer',
+          dueDate: revDueDate,
+        }),
       });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to record reviewer invitation.');
       setRevName('');
       setRevEmail('');
       setRevAffiliation('');
-      showNotice(`Reviewer invited for ${submission.submissionId}.`);
+      showNotice('Reviewer invitation request recorded. Email delivery is not configured yet.');
+      window.location.reload();
     } catch (err) {
-      setRevErr(err instanceof Error ? err.message : 'Unable to invite reviewer.');
+      setRevErr(err instanceof Error ? err.message : 'Unable to record reviewer invitation.');
     }
   };
 
