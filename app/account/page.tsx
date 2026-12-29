@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { getMyApplications } from '@/lib/community-api';
@@ -23,6 +23,39 @@ function AccountContent() {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab') === 'applications' ? 'applications' : 'overview';
   const [activeTab, setActiveTab] = useState<'overview' | 'applications'>(initialTab);
+  const [backendMembershipApps, setBackendMembershipApps] = useState<any[]>([]);
+  const [membershipLoading, setMembershipLoading] = useState(false);
+  const [membershipError, setMembershipError] = useState('');
+  const [membershipBusy, setMembershipBusy] = useState('');
+
+  const loadMembershipApps = async () => {
+    setMembershipLoading(true);
+    setMembershipError('');
+    try {
+      const response = await fetch('/api/membership/applications', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to load membership applications.');
+      setBackendMembershipApps(Array.isArray(result.applications) ? result.applications : []);
+    } catch (error) {
+      setMembershipError(error instanceof Error ? error.message : 'Unable to load membership applications.');
+    } finally { setMembershipLoading(false); }
+  };
+
+  useEffect(() => { if (user?.id) void loadMembershipApps(); }, [user?.id]);
+
+  const withdrawBackendMembership = async (applicationId: string) => {
+    setMembershipBusy(applicationId);
+    setMembershipError('');
+    try {
+      const response = await fetch('/api/membership/applications', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ applicationId }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to withdraw application.');
+      await loadMembershipApps();
+      showNotice('Membership application withdrawn.');
+    } catch (error) {
+      setMembershipError(error instanceof Error ? error.message : 'Unable to withdraw application.');
+    } finally { setMembershipBusy(''); }
+  };
 
   const myProtocols = useMemo(() => {
     if (!user) return [];
@@ -245,7 +278,7 @@ function AccountContent() {
               id="my-applications-heading"
               className="text-[18px] font-bold text-[#1A1A1A]"
             >
-              My Applications ({myApplications.length})
+              My Applications ({myApplications.filter((app) => app.type !== 'membership').length + backendMembershipApps.length})
             </h2>
             <div className="flex flex-wrap gap-2">
               <Link href="/membership/apply" className="obrc-btn obrc-btn-sm">
@@ -257,7 +290,33 @@ function AccountContent() {
             </div>
           </div>
 
-          {myApplications.length === 0 ? (
+          {membershipError && <p role="alert" className="border border-[#8B1E1E] bg-[#FBEAEA] p-2 text-[12px] text-[#7A1C1C]">{membershipError}</p>}
+          {membershipLoading && <p className="text-[12px] text-[#555555]">Loading membership applications…</p>}
+          {backendMembershipApps.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="text-[15px] font-bold">Membership Applications</h3>
+              {backendMembershipApps.map((app) => (
+                <article key={app.id} className="border border-[#D7DBE0] bg-white p-3 space-y-2">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <strong className="text-[13px]">{app.application_data?.category?.replaceAll('_', ' ') || 'Membership'} · {app.id}</strong>
+                    <span className="text-[12px] font-bold uppercase">{app.status}</span>
+                  </div>
+                  <p className="text-[12px] text-[#555555]">Submitted: {new Date(app.created_at).toLocaleDateString()} · Updated: {new Date(app.updated_at).toLocaleDateString()}</p>
+                  {app.membership_code && <p className="text-[13px] font-semibold">Membership ID: {app.membership_code} · Valid until {app.membership_expires_at || '—'}</p>}
+                  {app.review_notes?.map((note: any) => <p key={note.id} className="border-l-2 border-[#244B73] pl-2 text-[12px]"><strong>OBRC update:</strong> {note.text} <span className="text-[#666]">({new Date(note.at).toLocaleString()})</span></p>)}
+                  {app.status_history?.map((entry: any) => <p key={entry.id} className="text-[11px] text-[#666]">{entry.status} · {entry.note} · {new Date(entry.at).toLocaleString()}</p>)}
+                  {['draft', 'pending'].includes(app.status) && (
+                    <div className="flex flex-wrap gap-2">
+                      {app.status === 'draft' && <Link href={`/membership/apply?draft=${encodeURIComponent(app.id)}`} className="obrc-link text-[12px] font-semibold">Continue draft</Link>}
+                      <button type="button" disabled={!!membershipBusy} onClick={() => void withdrawBackendMembership(app.id)} className="text-[12px] text-[#8B1E1E] underline disabled:opacity-50">{membershipBusy === app.id ? 'Withdrawing…' : 'Withdraw application'}</button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </section>
+          )}
+
+          {myApplications.filter((app) => app.type !== 'membership').length === 0 && backendMembershipApps.length === 0 ? (
             <div className="border border-[#D7DBE0] bg-[#F7F8FA] p-4 text-[13px] space-y-2">
               <p>You have not started any Membership or Ambassador applications yet.</p>
               <p className="text-[#555555]">
@@ -279,7 +338,7 @@ function AccountContent() {
                   </tr>
                 </thead>
                 <tbody>
-                  {myApplications.map((app) => {
+                  {myApplications.filter((app) => app.type !== 'membership').map((app) => {
                     const canWithdraw = [
                       'Draft',
                       'Submitted',
