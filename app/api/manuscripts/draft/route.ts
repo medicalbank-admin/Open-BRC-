@@ -67,20 +67,45 @@ export async function POST(request: Request) {
   };
 
   const existingId = typeof body.manuscriptId === 'string' ? body.manuscriptId : null;
-  let result;
+  let savedManuscript: { id: string; manuscript_code: string | null; status: string } | null = null;
+
   if (existingId) {
-    result = await supabase.from('manuscripts').update(record).eq('id', existingId).eq('corresponding_author_id', user.id).eq('status', 'draft').select('id, manuscript_code, status').single();
+    const { data, error } = await supabase
+      .from('manuscripts')
+      .update(record)
+      .eq('id', existingId)
+      .eq('corresponding_author_id', user.id)
+      .eq('status', 'draft')
+      .select('id, manuscript_code, status')
+      .single();
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    savedManuscript = data;
   } else {
-    result = await supabase.from('manuscripts').insert(record).select('id, manuscript_code, status').single();
+    const { data, error } = await supabase.rpc('create_manuscript_draft', {
+      p_title: record.title,
+      p_abstract: record.abstract,
+      p_article_type: record.article_type,
+      p_section: record.section,
+      p_running_title: record.running_title,
+      p_language: record.language,
+      p_keywords: record.keywords,
+      p_metadata: record.metadata,
+    });
+    if (error) {
+      console.error('Secure manuscript draft creation failed:', error.message);
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    savedManuscript = data as { id: string; manuscript_code: string | null; status: string };
   }
-  if (result.error) return NextResponse.json({ error: result.error.message }, { status: 400 });
+  if (!savedManuscript) return NextResponse.json({ error: 'The manuscript draft could not be saved.' }, { status: 500 });
+
 
   await supabase.from('submission_events').insert({
-    manuscript_id: result.data.id,
+    manuscript_id: savedManuscript.id,
     actor_id: user.id,
     event_type: existingId ? 'draft_updated' : 'draft_created',
     details: { title: record.title },
   });
 
-  return NextResponse.json({ manuscript: result.data }, { status: existingId ? 200 : 201 });
+  return NextResponse.json({ manuscript: savedManuscript }, { status: existingId ? 200 : 201 });
 }
