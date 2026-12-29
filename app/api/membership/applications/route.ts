@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
-const categories = ['author_member','student_member','institutional_member','supporter_member'];
+const categories = ['author_member','student_member','institutional_member','supporter'];
 
 export async function POST(request: Request) {
   const supabase = await createClient();
