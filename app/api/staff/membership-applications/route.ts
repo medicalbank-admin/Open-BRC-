@@ -17,7 +17,7 @@ export async function GET() {
   if ('error' in auth) return auth.error;
   const { data, error } = await auth.supabase
     .from('membership_applications')
-    .select('id,applicant_id,statement,status,application_data,status_history,membership_code,membership_expires_at,created_at,updated_at,reviewed_at,reviewed_by')
+    .select('id,applicant_id,statement,status,application_data,status_history,membership_code,membership_expires_at,approval_documents,created_at,updated_at,reviewed_at,reviewed_by')
     .neq('status', 'draft')
     .order('created_at', { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
@@ -37,6 +37,7 @@ export async function GET() {
       history: row.status_history || [],
       membershipCode: row.membership_code,
       membershipExpiresAt: row.membership_expires_at,
+      approvalDocuments: Array.isArray(row.approval_documents) ? row.approval_documents : [],
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       reviewedAt: row.reviewed_at,
