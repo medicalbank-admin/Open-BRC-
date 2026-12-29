@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createClient as createSupabaseClient } from '@/lib/supabase/client';
 import {
   AdminRecordInput,
   CreateProtocolInput,
@@ -276,13 +277,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setAdvisors(loadAdvisorsFromStorage());
       setMembershipApplications(loadMembershipAppsFromStorage());
       setAmbassadorApplications(loadAmbassadorAppsFromStorage());
-      setUser(loadAuthorSession());
-      setStaffUser(loadStaffSession());
       setHydrated(true);
     });
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createSupabaseClient();
+    const syncUser = async () => {
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!authUser) { setUser(null); setStaffUser(null); return; }
+      const { data: profile } = await supabase.from('profiles').select('full_name, affiliation, role, created_at').eq('id', authUser.id).maybeSingle();
+      if (!active || !profile) return;
+      const mapped: User = { id: authUser.id, name: profile.full_name || authUser.email || 'OBRC Researcher', email: authUser.email || '', role: profile.role === 'admin' || profile.role === 'editor' ? profile.role : 'author', affiliation: profile.affiliation || undefined, createdAt: profile.created_at || new Date().toISOString() };
+      if (profile.role === 'admin' || profile.role === 'editor') { setStaffUser(mapped); setUser(null); }
+      else { setUser(mapped); setStaffUser(null); }
+    };
+    void syncUser();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => { void syncUser(); });
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   const showNotice = useCallback((message: string) => {
