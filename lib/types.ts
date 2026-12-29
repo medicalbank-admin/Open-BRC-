@@ -456,7 +456,7 @@ export interface SubmissionReviewerAssignment {
   reviewerEmail: string;
   affiliation: string;
   dueDate: string; // YYYY-MM-DD
-  status: 'Invited' | 'Accepted' | 'Completed' | 'Declined';
+  status: 'Pending Delivery' | 'Invitation Sent' | 'Invited' | 'Accepted' | 'Completed' | 'Declined';
   reportText?: string;
   recommendation?: 'Accept' | 'Minor Revision' | 'Major Revision' | 'Reject';
   assignedAt: string; // YYYY-MM-DD
