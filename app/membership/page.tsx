@@ -102,7 +102,7 @@ export default function MembershipPage() {
           <div className="border border-[#D7DBE0] bg-[#F7F8FA] p-4 text-[14px]">
             <p className="font-bold mb-1">Membership applications are not yet open</p>
             <p className="text-[13px] text-[#555555]">
-              For inquiries, contact <strong>repository@obrc-repository.org</strong>.
+              For inquiries, contact <strong>obrcofficial.info@gmail.com</strong>.
             </p>
           </div>
         )}
