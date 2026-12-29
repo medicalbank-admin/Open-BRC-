@@ -243,17 +243,18 @@ export function StaffAdvisorsManager() {
 
   const handleConfirm = () => {
     if (!confirmState) return;
+    const selected = confirmState;
     setActionError(null);
     void (async () => {
       try {
-        if (confirmState.type === 'unpublish') {
-          const response = await fetch('/api/staff/advisors', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...confirmState.advisor, id: confirmState.advisor.id, published: false }) });
+        if (selected.type === 'unpublish') {
+          const response = await fetch('/api/staff/advisors', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...selected.advisor, id: selected.advisor.id, published: false }) });
           const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Unable to unpublish.');
-          showNotice(`Unpublished "${confirmState.advisor.fullName}".`);
+          showNotice(`Unpublished "${selected.advisor.fullName}".`);
         } else {
-          const response = await fetch('/api/staff/advisors', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: confirmState.advisor.id }) });
+          const response = await fetch('/api/staff/advisors', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: selected.advisor.id }) });
           const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Unable to delete.');
-          showNotice(`Deleted "${confirmState.advisor.fullName}".`);
+          showNotice(`Deleted "${selected.advisor.fullName}".`);
         }
         await loadProfiles(); setConfirmState(null);
       } catch (err) { setActionError(err instanceof Error ? err.message : 'Action failed.'); setConfirmState(null); }
@@ -763,9 +764,9 @@ export function StaffAdvisorsManager() {
         }
         message={
           confirmState?.type === 'unpublish'
-            ? `Unpublish "${confirmState.advisor.fullName}" from the public /advisors directory?`
+            ? `Unpublish "${selected.advisor.fullName}" from the public /advisors directory?`
             : confirmState
-            ? `Permanently delete "${confirmState.advisor.fullName}"? This action is recorded in the audit log.`
+            ? `Permanently delete "${selected.advisor.fullName}"? This action is recorded in the audit log.`
             : ''
         }
         confirmLabel={confirmState?.type === 'unpublish' ? 'Unpublish' : 'Delete'}
