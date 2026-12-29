@@ -37,6 +37,8 @@ export function MembershipApplicationForm() {
 
   const [initializedFor, setInitializedFor] = useState<string>('');
   const [workingDraftId, setWorkingDraftId] = useState<string | undefined>(undefined);
+  const [backendDraftId, setBackendDraftId] = useState<string | undefined>(undefined);
+  const [saving, setSaving] = useState(false);
   const [fullName, setFullName] = useState('');
   const [affiliation, setAffiliation] = useState('');
   const [position, setPosition] = useState('');
@@ -145,15 +147,22 @@ export function MembershipApplicationForm() {
     return null;
   };
 
-  const handleSaveDraft = () => {
+  const handleSaveDraft = async () => {
     setError(null);
+    setSaving(true);
     try {
-      const saved = saveMembershipApplication(buildPayload(), false, workingDraftId);
-      setWorkingDraftId(saved.applicationId);
-      showNotice(`Membership draft saved (${saved.applicationId}).`);
+      const response = await fetch('/api/membership/applications', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: buildPayload(), submitNow: false, applicationId: backendDraftId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to save membership draft.');
+      setBackendDraftId(result.application.id);
+      setWorkingDraftId(result.application.id);
+      showNotice('Membership draft securely saved.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save draft.');
-    }
+    } finally { setSaving(false); }
   };
 
   const handleContinueToReview = (e: React.FormEvent) => {
@@ -168,22 +177,31 @@ export function MembershipApplicationForm() {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleFinalSubmit = () => {
+  const handleFinalSubmit = async () => {
     const validationError = validateForSubmit();
     if (validationError) {
       setError(validationError);
       setPhase('edit');
       return;
     }
+    setSaving(true);
+    setError(null);
     try {
-      const submitted = saveMembershipApplication(buildPayload(), true, workingDraftId);
-      setSubmittedAppId(submitted.applicationId);
+      const response = await fetch('/api/membership/applications', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: buildPayload(), submitNow: true, applicationId: backendDraftId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to submit membership application.');
+      const applicationId = result.application.id;
+      setBackendDraftId(applicationId);
+      setSubmittedAppId(applicationId);
       setPhase('submitted');
-      showNotice(`Membership application submitted (${submitted.applicationId}).`);
+      showNotice('Your membership application has been submitted to OBRC.');
       if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit application.');
-    }
+    } finally { setSaving(false); }
   };
 
   const selectedCategory = MEMBERSHIP_CATEGORIES.find((c) => c.id === category);
