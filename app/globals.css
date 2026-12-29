@@ -1,0 +1,316 @@
+@import "tailwindcss";
+
+:root {
+  --obrc-header-bg: #FFFFFF;
+  --obrc-search-bg: #F7F8FA;
+  --obrc-page-bg: #FFFFFF;
+  --obrc-sidebar-bg: #F7F8FA;
+  --obrc-text: #1A1A1A;
+  --obrc-muted: #555555;
+  --obrc-border: #D7DBE0;
+  --obrc-link: #1A5FB4;
+  --obrc-visited: #4C2C92;
+  --obrc-btn-border: #244B73;
+  --obrc-btn-hover: #E8EEF5;
+  --obrc-action-bar: #2B5C8F;
+  --obrc-focus: #FFBF47;
+
+  /* State badge neutral tokens */
+  --obrc-badge-protocol-bg: #EAF0F6;
+  --obrc-badge-protocol-border: #8EAAC6;
+  --obrc-badge-protocol-text: #1D3C5C;
+
+  --obrc-badge-manuscript-bg: #F1F2F4;
+  --obrc-badge-manuscript-border: #B2BAC4;
+  --obrc-badge-manuscript-text: #2B3138;
+
+  --obrc-badge-journal-bg: #EAF3EC;
+  --obrc-badge-journal-border: #8DB296;
+  --obrc-badge-journal-text: #1E4629;
+}
+
+* {
+  border-radius: 0;
+}
+
+html,
+body {
+  background-color: var(--obrc-page-bg);
+  color: var(--obrc-text);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  -webkit-font-smoothing: auto;
+}
+
+/* Global accessible focus ring */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--obrc-focus);
+  outline-offset: 2px;
+}
+
+/* PubMed link rules */
+.obrc-link {
+  color: var(--obrc-link);
+  text-decoration: none;
+}
+
+.obrc-link:visited {
+  color: var(--obrc-visited);
+}
+
+.obrc-link:hover {
+  text-decoration: underline;
+}
+
+/* Standard unvisited link (for buttons/controls rendered as links) */
+.obrc-link-plain {
+  color: var(--obrc-link);
+  text-decoration: none;
+}
+
+.obrc-link-plain:hover {
+  text-decoration: underline;
+}
+
+/* Container */
+.obrc-container {
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+@media (max-width: 640px) {
+  .obrc-container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* Two-column PubMed layout */
+.obrc-two-col {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+}
+
+.obrc-rail {
+  background-color: var(--obrc-sidebar-bg);
+  border-right: 1px solid var(--obrc-border);
+  padding: 20px 18px 24px 0;
+}
+
+.obrc-main-col {
+  padding: 20px 0 36px 24px;
+  min-width: 0;
+}
+
+/* Extend rail bg smoothly to left edge inside container */
+.obrc-rail-wrap {
+  background-color: var(--obrc-sidebar-bg);
+  border-right: 1px solid var(--obrc-border);
+  padding: 16px;
+}
+
+@media (max-width: 820px) {
+  .obrc-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .obrc-rail-wrap {
+    border-right: none;
+    border-bottom: 1px solid var(--obrc-border);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .obrc-main-col {
+    padding: 16px 0 32px 0;
+  }
+}
+
+/* Standard square-corner buttons */
+.obrc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background-color: #FFFFFF;
+  color: var(--obrc-btn-border);
+  border: 1px solid var(--obrc-btn-border);
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.obrc-btn:hover:not(:disabled) {
+  background-color: var(--obrc-btn-hover);
+  text-decoration: none;
+}
+
+.obrc-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.obrc-btn-primary {
+  background-color: var(--obrc-btn-border);
+  color: #FFFFFF;
+  border: 1px solid var(--obrc-btn-border);
+}
+
+.obrc-btn-primary:hover:not(:disabled) {
+  background-color: #1B3A5A;
+  color: #FFFFFF;
+}
+
+.obrc-btn-danger {
+  background-color: #FFFFFF;
+  color: #8B1E1E;
+  border: 1px solid #8B1E1E;
+}
+
+.obrc-btn-danger:hover:not(:disabled) {
+  background-color: #FBEAEA;
+}
+
+.obrc-btn-sm {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+/* Inputs */
+.obrc-input,
+.obrc-select,
+.obrc-textarea {
+  background-color: #FFFFFF;
+  color: var(--obrc-text);
+  border: 1px solid #8C959F;
+  padding: 6px 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  border-radius: 0;
+}
+
+.obrc-input:hover,
+.obrc-select:hover,
+.obrc-textarea:hover {
+  border-color: #244B73;
+}
+
+/* Record action bar */
+.obrc-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 36px;
+  background-color: var(--obrc-action-bar);
+  color: #FFFFFF;
+}
+
+.obrc-action-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  color: #FFFFFF;
+  background-color: transparent;
+  border: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.obrc-action-bar-btn:hover {
+  background-color: #1F4770;
+  text-decoration: none;
+}
+
+/* Dense tables */
+.obrc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.obrc-table th,
+.obrc-table td {
+  border: 1px solid var(--obrc-border);
+  padding: 7px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.obrc-table th {
+  background-color: var(--obrc-sidebar-bg);
+  font-weight: 700;
+  color: var(--obrc-text);
+}
+
+/* Prose container for policy/editorial pages */
+.obrc-prose {
+  max-width: 72ch;
+}
+
+.obrc-prose h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 24px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--obrc-border);
+}
+
+.obrc-prose h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 16px;
+  margin-bottom: 6px;
+}
+
+.obrc-prose p {
+  margin-bottom: 10px;
+}
+
+.obrc-prose ul,
+.obrc-prose ol {
+  margin: 8px 0 12px 20px;
+}
+
+.obrc-prose ul {
+  list-style-type: disc;
+}
+
+.obrc-prose ol {
+  list-style-type: decimal;
+}
+
+.obrc-prose li {
+  margin-bottom: 5px;
+}
+
+/* Skip link for keyboard accessibility */
+.obrc-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: #FFFFFF;
+  color: #1A1A1A;
+  border: 2px solid #FFBF47;
+  padding: 8px 14px;
+  font-weight: 700;
+  z-index: 100;
+}
+
+.obrc-skip-link:focus {
+  left: 8px;
+  top: 8px;
+}

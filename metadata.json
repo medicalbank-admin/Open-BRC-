@@ -1,0 +1,6 @@
+{
+  "name": "OBRC — Open BioMedical Research Circle",
+  "description": "Open BioMedical Research Circle (OBRC) editorial research repository, protocol registry, and biomedical manuscript publishing platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
