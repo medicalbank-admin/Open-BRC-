@@ -17,6 +17,21 @@ export async function POST(request: Request) {
   const { data: profile } = await supabase.from('profiles').select('id, full_name').eq('id', user.id).maybeSingle();
   if (!profile) return NextResponse.json({ error: 'Your author profile is not ready. Confirm your email and sign in again.' }, { status: 409 });
 
+  // Confirm that PostgREST sees the same authenticated identity as Supabase Auth.
+  const { data: databaseUserId, error: identityError } = await supabase.rpc('current_request_user_id');
+  if (identityError) {
+    console.error('Unable to verify manuscript draft database identity:', identityError.message);
+    return NextResponse.json({ error: 'Unable to verify your secure database session. Please sign out and sign in again.' }, { status: 503 });
+  }
+  if (databaseUserId !== user.id || profile.id !== user.id) {
+    console.error('Manuscript draft identity mismatch:', {
+      authUserId: user.id,
+      profileId: profile.id,
+      databaseUserId,
+    });
+    return NextResponse.json({ error: 'Your secure database session does not match your author account. Please sign out and sign in again.' }, { status: 409 });
+  }
+
   const metadata = {
     submission: {
       submissionId: draft.submissionId,
