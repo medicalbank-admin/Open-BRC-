@@ -1,37 +1,22 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PolicyPageShell } from '@/components/PolicyPageShell';
-
-export const metadata: Metadata = {
-  title: 'Research Ethics & Integrity — OBRC',
-  description: 'Ethical standards for authors and repository curators at OBRC.',
-};
-
+export const metadata: Metadata = { title: 'Research Ethics and Integrity — OBRC', description: 'Ethical and integrity requirements for OBRC submissions and repository records.' };
 export default function EthicsPage() {
-  return (
-    <PolicyPageShell title="Research Ethics & Integrity">
-      <p>
-        OBRC follows established international standards for biomedical research integrity,
-        including clear reporting of ethics approvals, funding sources, authorship
-        contributions, and competing interests.
-      </p>
-      <h2>Authorship and accountability</h2>
-      <p>
-        All listed authors must have made substantive intellectual contributions to study
-        conception, design, data analysis, or protocol drafting and must approve the
-        deposited version.
-      </p>
-      <h2>Human and animal research oversight</h2>
-      <p>
-        Protocols and studies involving human participants, identifiable health records,
-        or animal subjects must state the approving Institutional Review Board or ethics
-        committee reference (or exemption basis).
-      </p>
-      <h2>Conflicts of interest and misconduct</h2>
-      <p>
-        Authors must disclose financial and non-financial conflicts. Reports of suspected
-        fabrication, plagiarism, or duplicate deposit are evaluated directly by the
-        repository curation leadership.
-      </p>
-    </PolicyPageShell>
-  );
+ return <PolicyPageShell title="Research Ethics and Integrity Policy" lastUpdated="2026-12-30">
+ <p>This policy applies to authors, contributors, reviewers, editors, members and anyone submitting or handling research through OBRC. Compliance with this policy does not replace applicable law, institutional approval, regulatory permission or professional duties.</p>
+ <h2>1. Integrity principles</h2><p>Research must be honest, rigorous, transparent, accountable and respectful of participants, animals, communities, colleagues and the environment. Authors must maintain accurate records, report methods and limitations, preserve source data appropriately and correct material errors promptly.</p>
+ <h2>2. Human participant research</h2><p>Research involving people, identifiable private information, human biological materials or secondary health records must receive prior review by a competent institutional research ethics committee where required. Submissions must state committee name, institution, approval number/reference, approval date and consent arrangements, or identify the committee's documented exemption/waiver decision. Authors must explain recruitment, risks, benefits, confidentiality, compensation and safeguards. OBRC does not issue ethics approval and cannot retrospectively validate a study.</p>
+ <h2>3. Consent and vulnerable groups</h2><p>Informed consent must be voluntary, understandable and appropriate to the participant population and study. For children or adults lacking capacity, authors must document legally appropriate permission, assent where applicable and ethics approval. Research involving prisoners, dependent students, employees, patients or other potentially vulnerable groups requires safeguards against coercion and undue influence. Waivers must be granted by an authorised ethics body, not self-declared by authors.</p>
+ <h2>4. Privacy, confidentiality and data minimisation</h2><p>Authors must remove direct and indirect identifiers unless disclosure is specifically authorised and ethically justified. Consent for participation does not automatically equal consent for public release of identifiable data, images or quotations. Do not upload identifiable patient information to OBRC public records. Data sharing must be lawful, proportionate and consistent with the consent and ethics approval.</p>
+ <h2>5. Clinical trials and intervention studies</h2><p>Authors must disclose prospective trial registration in a recognised public registry where required by law, funder, journal or applicable standards. Include registry identifier, registration date and recruitment status. OBRC protocol registration is not a substitute for trial registration, ethics review or regulatory approval.</p>
+ <h2>6. Animal research and biosafety</h2><p>Animal research must identify the approving committee and relevant protocol number, describe humane care, analgesia, endpoints and measures to minimise suffering, and follow applicable institutional and legal standards. Research involving pathogens, toxins, hazardous biological materials, genetic modification or dual-use potential must disclose relevant biosafety review and authorisations. OBRC may restrict unsafe details or decline material where publication could create a material risk.</p>
+ <h2>7. Misconduct and questionable practices</h2><p>Prohibited conduct includes fabrication, falsification, plagiarism, image manipulation that misrepresents findings, data theft, duplicate publication without disclosure, salami slicing intended to mislead, citation manipulation, ghost or honorary authorship, undisclosed conflicts, unethical research, and retaliation against good-faith reporters. Honest error, differences of interpretation and reasonable scientific disagreement are not automatically misconduct.</p>
+ <h2>8. Similarity checks and source attribution</h2><p>Authors must cite sources accurately and obtain permissions where required. Similarity scores are screening indicators, not automatic proof of plagiarism. Editors should consider context, quotations, methods language, references and author explanations before reaching an integrity conclusion.</p>
+ <h2>9. Images, data and statistics</h2><p>Images must not be selectively altered in ways that mislead. Any permitted adjustments must be applied consistently and disclosed. Data exclusions, transformations, missingness, statistical methods, preregistered outcomes and deviations from protocol must be reported transparently. Authors must retain source files and analysis records sufficiently to support verification, subject to lawful privacy restrictions.</p>
+ <h2>10. Generative AI and automated tools</h2><p>Authors remain responsible for all submitted content. Material AI assistance in writing, translation, coding, analysis, image generation or data processing must be disclosed as required by the submission instructions. AI systems cannot be authors. Authors must verify all references, factual claims, calculations, images and outputs. Confidential or personal data must not be entered into third-party AI tools without authority, safeguards and compliance with consent and institutional rules.</p>
+ <h2>11. Allegations and fair process</h2><p>Concerns may be reported to obrcofficial.info@gmail.com. OBRC may conduct an initial assessment, request records, invite a response, seek independent advice, notify relevant institutions or restrict access while investigating. Confidentiality will be maintained as far as practicable, but absolute secrecy cannot be promised. Outcomes may include no action, correction, expression of concern, rejection, retraction, membership restriction or referral to an institution or authority.</p>
+ <h2>12. No endorsement</h2><p>Deposit, registration, administrative screening or publication by OBRC is not a certification that a study is ethically approved, scientifically valid, clinically safe or endorsed by OBRC. Readers must assess the methods, evidence and limitations independently.</p>
+ <p>See also the <Link href="/policies">Policies and Governance Framework</Link>, <Link href="/terms">Terms</Link> and <Link href="/licence">Deposit Licence</Link>.</p>
+ </PolicyPageShell>;
 }
