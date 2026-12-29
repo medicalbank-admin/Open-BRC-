@@ -228,7 +228,7 @@ export function SubmissionFileUploader({
                           } catch (err) {
                             setError(err instanceof Error ? err.message : 'Could not remove stored file.');
                           }
-                        }
+                        }}
                         className="obrc-btn obrc-btn-danger obrc-btn-sm"
                       >
                         <Trash2 className="w-3 h-3" />
