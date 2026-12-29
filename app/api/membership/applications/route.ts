@@ -35,6 +35,7 @@ export async function POST(request: Request) {
     statement: motivation,
     status: submitNow ? 'pending' : 'draft',
     application_data: data,
+    status_history: submitNow ? [{ id: crypto.randomUUID(), status: 'pending', actor: 'Applicant', actorId: user.id, note: 'Membership application submitted.', at: new Date().toISOString() }] : [],
     updated_at: new Date().toISOString(),
   };
 
