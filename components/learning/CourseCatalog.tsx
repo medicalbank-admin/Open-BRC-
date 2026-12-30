@@ -19,7 +19,7 @@ export function CourseCatalog() {
       {c.subtitle&&<p className="text-[13px] text-[#555] mb-2">{c.subtitle}</p>}
       <p className="text-[13px] text-[#444] line-clamp-3 mb-3">{c.description}</p>
       <div className="mt-auto text-[12px] text-[#555] space-y-1 mb-3"><p>{c.course_level} · {c.course_language}</p>{c.estimated_duration&&<p>Duration: {c.estimated_duration}</p>}{c.instructor_name&&<p>Instructor: {c.instructor_name}</p>}{c.starts_at&&<p>Starts: {new Date(c.starts_at).toLocaleDateString()}</p>}</div>
-      <Link href={\`/learning/\${c.slug}\`} className="obrc-btn obrc-btn-primary w-full">{c.status==='forthcoming'?'View course & pre-register':c.status==='active'?'View course & enrol':'View course details'}</Link>
+      <Link href={'/learning/'+c.slug} className="obrc-btn obrc-btn-primary w-full">{c.status==='forthcoming'?'View course & pre-register':c.status==='active'?'View course & enrol':'View course details'}</Link>
     </div>
   </article>;
   return <div className="obrc-container py-8">
