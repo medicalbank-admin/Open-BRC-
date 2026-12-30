@@ -30,7 +30,6 @@ export function AmbassadorApplicationForm() {
     user,
     hydrated,
     ambassadorApplications,
-    saveAmbassadorApplication,
     showNotice,
   } = useApp();
   const searchParams = useSearchParams();
