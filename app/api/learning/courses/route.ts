@@ -95,13 +95,20 @@ export async function PATCH(request: Request) {
     const { data, error } = await auth.supabase.from('learning_courses').update(row).eq('id', body.id).select(fields).single();
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     if (body.status === 'active') {
-      const { data: pending } = await auth.supabase.from('learning_preregistrations').select('id,user_id').eq('course_id', body.id).eq('status','pre_registered');
-      if (pending?.length) {
-        const rows = pending.map((item: any) => ({ course_id: body.id, user_id: item.user_id, status: 'enrolled' }));
-        const { error: enrolError } = await auth.supabase.from('learning_enrollments').upsert(rows, { onConflict: 'course_id,user_id', ignoreDuplicates: true });
-        if (enrolError) return NextResponse.json({ error: 'Course activated, but pre-registrations could not be converted: ' + enrolError.message }, { status: 500 });
-        const { error: updateError } = await auth.supabase.from('learning_preregistrations').update({ status: 'converted', updated_at: new Date().toISOString() }).eq('course_id', body.id).eq('status','pre_registered');
-        if (updateError) return NextResponse.json({ error: 'Course activated, but registration statuses need attention: ' + updateError.message }, { status: 500 });
+      const eligibleStatuses = data.enrolment_type === 'approval' ? ['approved'] : data.enrolment_type === 'open' ? ['pre_registered','approved'] : [];
+      if (eligibleStatuses.length) {
+        const { data: pending } = await auth.supabase.from('learning_preregistrations').select('id,user_id').eq('course_id', body.id).in('status',eligibleStatuses).order('created_at',{ascending:true});
+        const { count } = await auth.supabase.from('learning_enrollments').select('id',{count:'exact',head:true}).eq('course_id',body.id).eq('status','enrolled');
+        const remaining = data.capacity ? Math.max(0,data.capacity-(count||0)) : Number.MAX_SAFE_INTEGER;
+        const selected = (pending||[]).slice(0,remaining);
+        if (selected.length) {
+          const rows = selected.map((item: any) => ({ course_id: body.id, user_id: item.user_id, status: 'enrolled' }));
+          const { error: enrolError } = await auth.supabase.from('learning_enrollments').upsert(rows, { onConflict: 'course_id,user_id', ignoreDuplicates: true });
+          if (enrolError) return NextResponse.json({ error: 'Course activated, but pre-registrations could not be converted: ' + enrolError.message }, { status: 500 });
+          const ids = selected.map((item:any)=>item.id);
+          const { error: updateError } = await auth.supabase.from('learning_preregistrations').update({ status: 'converted', updated_at: new Date().toISOString() }).in('id',ids);
+          if (updateError) return NextResponse.json({ error: 'Course activated, but registration statuses need attention: ' + updateError.message }, { status: 500 });
+        }
       }
     }
     return NextResponse.json({ course: data });
@@ -115,7 +122,7 @@ export async function DELETE(request: Request) {
   if ('error' in auth) return auth.error;
   const { id } = await request.json();
   if (!id) return NextResponse.json({ error: 'Course ID is required.' }, { status: 400 });
-  const { data: course } = await auth.supabase.from('learning_courses').select('status').eq('id', id).maybeSingle();
+  const { data: course } = await auth.supabase.from('learning_courses').select('status,enrolment_type,capacity').eq('id', id).maybeSingle();
   if (!course) return NextResponse.json({ error: 'Course not found.' }, { status: 404 });
   if (course.status !== 'draft') return NextResponse.json({ error: 'Only draft courses can be deleted. Archive other courses to preserve learner records.' }, { status: 409 });
   const { error } = await auth.supabase.from('learning_courses').delete().eq('id', id);
