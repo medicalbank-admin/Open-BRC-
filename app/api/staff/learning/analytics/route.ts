@@ -21,7 +21,7 @@ export async function GET(request:Request){
  const selectedEnrollments=(enrollments||[]).filter(e=>ids.has(e.course_id));const userIds=[...new Set(selectedEnrollments.map(e=>e.user_id))];
  const {data:profiles, error:profileError}=userIds.length?await admin.from('profiles').select('id,full_name,affiliation').in('id',userIds):{data:[],error:null};
  if(profileError)return NextResponse.json({error:profileError.message},{status:400});
- const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));const moduleMap=new Map((modules||[]).map(m=>[m.id,m]));
+ const profileMap=new Map<string,any>((profiles||[]).map((p:any)=>[p.id,p] as [string,any]));
  const learners=selectedEnrollments.map(e=>{
   const courseModules=(modules||[]).filter(m=>m.course_id===e.course_id);const moduleIds=courseModules.map(m=>m.id);
   const learnerProgress=(progress||[]).filter(p=>p.enrollment_id===e.id);const learnerAttempts=(attempts||[]).filter(a=>a.enrollment_id===e.id);
