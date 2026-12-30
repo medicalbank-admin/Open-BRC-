@@ -13,7 +13,9 @@ export async function POST(request: Request) {
     if (course.registration_deadline && new Date(course.registration_deadline).getTime() < Date.now()) return NextResponse.json({ error: 'Registration for this course has closed.' }, { status: 409 });
     if (course.status === 'forthcoming') {
       if (course.enrolment_type !== 'open') return NextResponse.json({ error: 'This course requires administrator-managed registration. Please contact OBRC.' }, { status: 403 });
-      const { data, error } = await supabase.from('learning_preregistrations').upsert({ course_id: course.id, user_id: user.id, status: 'pre_registered', updated_at: new Date().toISOString() }, { onConflict: 'course_id,user_id' }).select('id,status').single();
+      const { data: existing } = await supabase.from('learning_preregistrations').select('id,status').eq('course_id',course.id).eq('user_id',user.id).maybeSingle();
+      if (existing) return NextResponse.json({ registration: existing, message: 'You are already registered for this forthcoming course.' });
+      const { data, error } = await supabase.from('learning_preregistrations').insert({ course_id: course.id, user_id: user.id, status: 'pre_registered' }).select('id,status').single();
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
       return NextResponse.json({ registration: data, message: 'Your pre-registration has been received.' });
     }
@@ -23,7 +25,9 @@ export async function POST(request: Request) {
         const { count } = await supabase.from('learning_enrollments').select('id', { count: 'exact', head: true }).eq('course_id', course.id).eq('status','enrolled');
         if ((count || 0) >= course.capacity) return NextResponse.json({ error: 'This course has reached its enrolment capacity.' }, { status: 409 });
       }
-      const { data, error } = await supabase.from('learning_enrollments').upsert({ course_id: course.id, user_id: user.id, status: 'enrolled' }, { onConflict: 'course_id,user_id' }).select('id,status').single();
+      const { data: existing } = await supabase.from('learning_enrollments').select('id,status').eq('course_id',course.id).eq('user_id',user.id).maybeSingle();
+      if (existing) return NextResponse.json({ enrollment: existing, message: 'You are already enrolled. You can continue learning.' });
+      const { data, error } = await supabase.from('learning_enrollments').insert({ course_id: course.id, user_id: user.id, status: 'enrolled' }).select('id,status').single();
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
       return NextResponse.json({ enrollment: data, message: 'You are enrolled. You can start learning now.' });
     }
