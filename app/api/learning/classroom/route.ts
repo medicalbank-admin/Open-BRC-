@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
+import {createAdminClient} from '@/lib/supabase/admin';
 export async function GET(request:Request){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();
  if(!user)return NextResponse.json({error:'Sign in to access your course.'},{status:401});
@@ -14,7 +15,8 @@ export async function GET(request:Request){
  ]);
  if(!course)return NextResponse.json({error:'Course not found.'},{status:404});
  const moduleIds=(modules||[]).map((m:any)=>m.id);
- const {data:questions}=moduleIds.length?await supabase.from('learning_questions').select('id,module_id,question_text,question_type,options,question_order').in('module_id',moduleIds).order('question_order',{ascending:true}):{data:[] as any[]};
+ const admin=createAdminClient();
+ const {data:questions}=moduleIds.length?await admin.from('learning_questions').select('id,module_id,question_text,question_type,options,question_order').in('module_id',moduleIds).order('question_order',{ascending:true}):{data:[] as any[]};
  const passed=new Set((attempts||[]).filter(x=>x.passed).map(x=>x.module_id));
  const all=(modules||[]).map((m:any)=>{const lessons=(m.learning_lessons||[]).filter((l:any)=>l.is_published).sort((a:any,b:any)=>a.lesson_order-b.lesson_order);return {...m,learning_lessons:lessons,questions:(questions||[]).filter((q:any)=>q.module_id===m.id),passed:passed.has(m.id)}});
  const unlocked=new Set<string>();let canContinue=true;
