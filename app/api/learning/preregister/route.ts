@@ -1,0 +1,45 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Please sign in with your existing OBRC account to register.' }, { status: 401 });
+  try {
+    const { courseId } = await request.json();
+    if (!courseId) return NextResponse.json({ error: 'Course is required.' }, { status: 400 });
+    const { data: course, error: courseError } = await supabase.from('learning_courses').select('id,status,enrolment_type,registration_deadline,capacity').eq('id', courseId).maybeSingle();
+    if (courseError || !course) return NextResponse.json({ error: 'Course not found.' }, { status: 404 });
+    if (course.registration_deadline && new Date(course.registration_deadline).getTime() < Date.now()) return NextResponse.json({ error: 'Registration for this course has closed.' }, { status: 409 });
+    if (course.status === 'forthcoming') {
+      if (course.enrolment_type !== 'open') return NextResponse.json({ error: 'This course requires administrator-managed registration. Please contact OBRC.' }, { status: 403 });
+      const { data, error } = await supabase.from('learning_preregistrations').upsert({ course_id: course.id, user_id: user.id, status: 'pre_registered', updated_at: new Date().toISOString() }, { onConflict: 'course_id,user_id' }).select('id,status').single();
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ registration: data, message: 'Your pre-registration has been received.' });
+    }
+    if (course.status === 'active') {
+      if (course.enrolment_type !== 'open') return NextResponse.json({ error: 'This course requires administrator approval or an invitation.' }, { status: 403 });
+      if (course.capacity) {
+        const { count } = await supabase.from('learning_enrollments').select('id', { count: 'exact', head: true }).eq('course_id', course.id).eq('status','enrolled');
+        if ((count || 0) >= course.capacity) return NextResponse.json({ error: 'This course has reached its enrolment capacity.' }, { status: 409 });
+      }
+      const { data, error } = await supabase.from('learning_enrollments').upsert({ course_id: course.id, user_id: user.id, status: 'enrolled' }, { onConflict: 'course_id,user_id' }).select('id,status').single();
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ enrollment: data, message: 'You are enrolled. You can start learning now.' });
+    }
+    return NextResponse.json({ error: 'This course is not currently accepting registrations.' }, { status: 409 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to register for this course.' }, { status: 400 });
+  }
+}
+
+export async function GET() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 });
+  const [{ data: registrations }, { data: enrollments }] = await Promise.all([
+    supabase.from('learning_preregistrations').select('id,course_id,status,created_at,learning_courses(id,slug,title,status,starts_at)').eq('user_id', user.id).order('created_at',{ascending:false}),
+    supabase.from('learning_enrollments').select('id,course_id,status,enrolled_at,completed_at,learning_courses(id,slug,title,status,starts_at)').eq('user_id', user.id).order('enrolled_at',{ascending:false}),
+  ]);
+  return NextResponse.json({ registrations: registrations || [], enrollments: enrollments || [] }, { headers: { 'Cache-Control': 'no-store' } });
+}
