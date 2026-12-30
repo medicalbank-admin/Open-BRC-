@@ -366,13 +366,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const payload = await publicResponse.json();
           if (active) setAmbassadors((payload.ambassadors || []).map(mapAmbassadorProfileRow));
         }
-        if (user) {
-          const response = await fetch('/api/ambassadors/applications', { cache: 'no-store' });
-          if (response.ok) {
-            const payload = await response.json();
-            if (active) setAmbassadorApplications((payload.applications || []).map(mapAmbassadorApplicationRow));
-          }
-        } else if (staffUser) {
+        // Staff must take priority when both an author and staff session exist in
+        // the same browser. Otherwise a reload after an editorial decision can
+        // replace the full staff queue with only the signed-in author's own apps.
+        if (staffUser) {
           const [appsResponse, profilesResponse] = await Promise.all([
             fetch('/api/staff/ambassador-applications', { cache: 'no-store' }),
             fetch('/api/staff/ambassadors', { cache: 'no-store' }),
@@ -384,6 +381,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (profilesResponse.ok) {
             const payload = await profilesResponse.json();
             if (active) setAmbassadors((payload.ambassadors || []).map(mapAmbassadorProfileRow));
+          }
+        } else if (user) {
+          const response = await fetch('/api/ambassadors/applications', { cache: 'no-store' });
+          if (response.ok) {
+            const payload = await response.json();
+            if (active) setAmbassadorApplications((payload.applications || []).map(mapAmbassadorApplicationRow));
           }
         }
       } catch (error) {
