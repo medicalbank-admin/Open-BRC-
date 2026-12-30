@@ -86,6 +86,35 @@ import {
   INITIAL_MEMBERSHIP_APPLICATIONS,
 } from '@/lib/mock-community';
 import { INITIAL_SUBMISSIONS } from '@/lib/mock-submissions';
+
+function mapAmbassadorApplicationRow(row: any): AmbassadorApplication {
+  const d = row.application_data || {};
+  return {
+    ...d, id: row.id, applicationId: row.application_code || row.id,
+    type: 'ambassador', userId: row.applicant_id, fullName: d.fullName || '',
+    email: d.email || '', affiliation: row.institution || d.affiliation || '',
+    position: d.position || '', country: d.country || '', status: row.workflow_status || 'Submitted',
+    timeline: [], adminNotes: row.decision_note ? [{id:'db-note',timestamp:row.reviewed_at||row.updated_at,author:'OBRC Staff',text:row.decision_note,visibleToApplicant:true}] : [],
+    submittedAt: row.submitted_at ? String(row.submitted_at).slice(0,10) : undefined,
+    updatedAt: String(row.updated_at || row.created_at || '').slice(0,10),
+  } as AmbassadorApplication;
+}
+function mapAmbassadorProfileRow(row: any): Ambassador {
+  return {
+    id: row.id, slug: row.slug, userId: row.applicant_id || '', ambassadorId: row.ambassador_code,
+    status: row.active ? 'Active Ambassador' : 'Inactive', displayName: row.display_name,
+    title: row.title || 'OBRC Ambassador', institution: row.institution || '',
+    department: row.department || undefined, position: row.position || undefined,
+    country: row.country || '', region: row.region || undefined, languages: row.languages || [],
+    focusAreas: row.focus_areas || [], photoUrl: row.photo_url || undefined,
+    photoAlt: row.photo_alt || undefined, useInitialsFallback: row.use_initials_fallback,
+    publicEmail: row.public_email || undefined, orcid: row.orcid || undefined,
+    profileUrl: row.profile_url || undefined, bio: row.bio || '', activities: row.activities || '',
+    appointedAt: row.appointed_at || '', termEnd: row.term_end || undefined,
+    active: Boolean(row.active), published: Boolean(row.published),
+  };
+}
+
 import {
   Advisor,
   Ambassador,
@@ -324,6 +353,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(() => { void syncUser(); });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
+
+
+  // Ambassador records are loaded from Supabase; localStorage is retained only as a
+  // temporary recovery source until legacy browser records are explicitly migrated.
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const publicResponse = await fetch('/api/ambassadors', { cache: 'no-store' });
+        if (publicResponse.ok) {
+          const payload = await publicResponse.json();
+          if (active) setAmbassadors((payload.ambassadors || []).map(mapAmbassadorProfileRow));
+        }
+        if (user) {
+          const response = await fetch('/api/ambassadors/applications', { cache: 'no-store' });
+          if (response.ok) {
+            const payload = await response.json();
+            if (active) setAmbassadorApplications((payload.applications || []).map(mapAmbassadorApplicationRow));
+          }
+        } else if (staffUser) {
+          const [appsResponse, profilesResponse] = await Promise.all([
+            fetch('/api/staff/ambassador-applications', { cache: 'no-store' }),
+            fetch('/api/staff/ambassadors', { cache: 'no-store' }),
+          ]);
+          if (appsResponse.ok) {
+            const payload = await appsResponse.json();
+            if (active) setAmbassadorApplications((payload.applications || []).map(mapAmbassadorApplicationRow));
+          }
+          if (profilesResponse.ok) {
+            const payload = await profilesResponse.json();
+            if (active) setAmbassadors((payload.ambassadors || []).map(mapAmbassadorProfileRow));
+          }
+        }
+      } catch (error) {
+        console.error('Unable to load OBRC ambassador records from Supabase:', error);
+      }
+    };
+    void load();
+    return () => { active = false; };
+  }, [user?.id, staffUser?.id]);
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
