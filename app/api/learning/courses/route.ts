@@ -28,9 +28,19 @@ function validate(body: any, partial = false) {
   return null;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = await createClient();
-  const { data, error } = await supabase.from('learning_courses').select(fields).in('status', ['forthcoming','active','completed']).order('starts_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
+  const { data: { user } } = await supabase.auth.getUser();
+  let isStaff = false;
+  if (user) {
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    isStaff = Boolean(profile && ['admin','editor'].includes(profile.role));
+  }
+  const url = new URL(request.url);
+  let query = supabase.from('learning_courses').select(fields);
+  if (!isStaff) query = query.in('status', ['forthcoming','active','completed']);
+  if (url.searchParams.get('slug')) query = query.eq('slug', url.searchParams.get('slug')!);
+  const { data, error } = await query.order('starts_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ courses: data || [] }, { headers: { 'Cache-Control': 'no-store' } });
 }
@@ -84,6 +94,16 @@ export async function PATCH(request: Request) {
     if (body.status && body.status !== 'draft') row.published_at = new Date().toISOString();
     const { data, error } = await auth.supabase.from('learning_courses').update(row).eq('id', body.id).select(fields).single();
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (body.status === 'active') {
+      const { data: pending } = await auth.supabase.from('learning_preregistrations').select('id,user_id').eq('course_id', body.id).eq('status','pre_registered');
+      if (pending?.length) {
+        const rows = pending.map((item: any) => ({ course_id: body.id, user_id: item.user_id, status: 'enrolled' }));
+        const { error: enrolError } = await auth.supabase.from('learning_enrollments').upsert(rows, { onConflict: 'course_id,user_id', ignoreDuplicates: true });
+        if (enrolError) return NextResponse.json({ error: 'Course activated, but pre-registrations could not be converted: ' + enrolError.message }, { status: 500 });
+        const { error: updateError } = await auth.supabase.from('learning_preregistrations').update({ status: 'converted', updated_at: new Date().toISOString() }).eq('course_id', body.id).eq('status','pre_registered');
+        if (updateError) return NextResponse.json({ error: 'Course activated, but registration statuses need attention: ' + updateError.message }, { status: 500 });
+      }
+    }
     return NextResponse.json({ course: data });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to update course.' }, { status: 400 });
