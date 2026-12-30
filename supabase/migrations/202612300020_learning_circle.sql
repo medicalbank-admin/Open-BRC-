@@ -164,7 +164,7 @@ create policy learning_questions_staff_all on public.learning_questions for all 
 drop policy if exists learning_prereg_own_read on public.learning_preregistrations;
 create policy learning_prereg_own_read on public.learning_preregistrations for select to authenticated using (user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 drop policy if exists learning_prereg_own_insert on public.learning_preregistrations;
-create policy learning_prereg_own_insert on public.learning_preregistrations for insert to authenticated with check (user_id=auth.uid() and exists(select 1 from public.learning_courses c where c.id=course_id and c.status='forthcoming' and c.enrolment_type in ('open','approval')));
+create policy learning_prereg_own_insert on public.learning_preregistrations for insert to authenticated with check (user_id=auth.uid() and exists(select 1 from public.learning_courses c where c.id=course_id and c.status in ('forthcoming','active') and c.enrolment_type in ('open','approval')));
 drop policy if exists learning_prereg_staff_update on public.learning_preregistrations;
 create policy learning_prereg_staff_update on public.learning_preregistrations for update to authenticated using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor'))) with check (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 
