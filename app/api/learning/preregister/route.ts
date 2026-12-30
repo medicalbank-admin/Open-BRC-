@@ -20,7 +20,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ registration: data, message: 'Your pre-registration has been received.' });
     }
     if (course.status === 'active') {
-      if (course.enrolment_type !== 'open') return NextResponse.json({ error: 'This course requires administrator approval or an invitation.' }, { status: 403 });
+      if (course.enrolment_type === 'approval') {
+        const { data: existingRequest } = await supabase.from('learning_preregistrations').select('id,status').eq('course_id',course.id).eq('user_id',user.id).maybeSingle();
+        if (existingRequest) return NextResponse.json({ registration: existingRequest, message: 'Your enrolment request is already recorded.' });
+        const { data: requestRow, error: requestError } = await supabase.from('learning_preregistrations').insert({course_id:course.id,user_id:user.id,status:'pre_registered'}).select('id,status').single();
+        if (requestError) return NextResponse.json({error:requestError.message},{status:400});
+        return NextResponse.json({registration:requestRow,message:'Your enrolment request has been sent for administrator approval.'});
+      }
+      if (course.enrolment_type !== 'open') return NextResponse.json({ error: 'This course is invitation-only. Please contact OBRC.' }, { status: 403 });
       if (course.capacity) {
         const { count } = await supabase.from('learning_enrollments').select('id', { count: 'exact', head: true }).eq('course_id', course.id).eq('status','enrolled');
         if ((count || 0) >= course.capacity) return NextResponse.json({ error: 'This course has reached its enrolment capacity.' }, { status: 409 });
