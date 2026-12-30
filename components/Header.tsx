@@ -93,7 +93,7 @@ export function Header() {
           aria-label="Primary navigation"
           className="hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] xl:text-[14px]"
         >
-          {links.slice(0, 4).map((item) => (
+          {links.slice(0, 5).map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -289,13 +289,6 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
-            <Link
-              href="/learning"
-              onClick={closeMenus}
-              className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
-            >
-              Learning Circle
-            </Link>
             <Link
               href="/membership"
               onClick={closeMenus}
