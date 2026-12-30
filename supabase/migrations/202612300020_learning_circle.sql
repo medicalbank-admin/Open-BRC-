@@ -146,12 +146,14 @@ drop policy if exists learning_courses_staff_all on public.learning_courses;
 create policy learning_courses_staff_all on public.learning_courses for all to authenticated using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor'))) with check (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 
 drop policy if exists learning_modules_public_read on public.learning_modules;
-create policy learning_modules_public_read on public.learning_modules for select to anon,authenticated using (is_published=true and exists(select 1 from public.learning_courses c where c.id=course_id and c.status='active'));
+drop policy if exists learning_modules_learner_read on public.learning_modules;
+create policy learning_modules_learner_read on public.learning_modules for select to authenticated using (is_published=true and exists(select 1 from public.learning_enrollments e where e.course_id=learning_modules.course_id and e.user_id=auth.uid() and e.status='enrolled'));
 drop policy if exists learning_modules_staff_all on public.learning_modules;
 create policy learning_modules_staff_all on public.learning_modules for all to authenticated using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor'))) with check (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 
 drop policy if exists learning_lessons_public_read on public.learning_lessons;
-create policy learning_lessons_public_read on public.learning_lessons for select to anon,authenticated using (is_published=true and exists(select 1 from public.learning_modules m join public.learning_courses c on c.id=m.course_id where m.id=module_id and m.is_published=true and c.status='active'));
+drop policy if exists learning_lessons_learner_read on public.learning_lessons;
+create policy learning_lessons_learner_read on public.learning_lessons for select to authenticated using (is_published=true and exists(select 1 from public.learning_modules m join public.learning_enrollments e on e.course_id=m.course_id where m.id=learning_lessons.module_id and m.is_published=true and e.user_id=auth.uid() and e.status='enrolled'));
 drop policy if exists learning_lessons_staff_all on public.learning_lessons;
 create policy learning_lessons_staff_all on public.learning_lessons for all to authenticated using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor'))) with check (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 
@@ -168,6 +170,8 @@ create policy learning_prereg_staff_update on public.learning_preregistrations f
 
 drop policy if exists learning_enrollments_own_read on public.learning_enrollments;
 create policy learning_enrollments_own_read on public.learning_enrollments for select to authenticated using (user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
+drop policy if exists learning_enrollments_own_insert on public.learning_enrollments;
+create policy learning_enrollments_own_insert on public.learning_enrollments for insert to authenticated with check (user_id=auth.uid() and status='enrolled' and exists(select 1 from public.learning_courses c where c.id=course_id and c.status='active' and c.enrolment_type='open'));
 drop policy if exists learning_enrollments_staff_all on public.learning_enrollments;
 create policy learning_enrollments_staff_all on public.learning_enrollments for all to authenticated using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor'))) with check (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 
@@ -182,7 +186,8 @@ drop policy if exists learning_attempts_staff_all on public.learning_assessment_
 create policy learning_attempts_staff_all on public.learning_assessment_attempts for all to authenticated using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor'))) with check (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 
 drop policy if exists learning_certificates_public_verify on public.learning_certificates;
-create policy learning_certificates_public_verify on public.learning_certificates for select to anon,authenticated using (revoked_at is null);
+drop policy if exists learning_certificates_own_read on public.learning_certificates;
+create policy learning_certificates_own_read on public.learning_certificates for select to authenticated using (user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 drop policy if exists learning_certificates_staff_all on public.learning_certificates;
 create policy learning_certificates_staff_all on public.learning_certificates for all to authenticated using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor'))) with check (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 
