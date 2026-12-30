@@ -1,7 +1,7 @@
 'use client';
 import React,{useEffect,useState} from 'react';
 import Link from 'next/link';
-type Course={id:string;slug:string;title:string;subtitle:string;description:string;category:string;instructor_name:string;instructor_bio:string;course_level:string;course_language:string;estimated_duration:string;learning_objectives:string[];status:string;starts_at?:string|null;registration_deadline?:string|null;capacity?:number|null;};
+type Course={id:string;slug:string;title:string;subtitle:string;description:string;category:string;instructor_name:string;instructor_bio:string;course_level:string;course_language:string;estimated_duration:string;learning_objectives:string[];status:string;starts_at?:string|null;registration_deadline?:string|null;capacity?:number|null;enrolment_type:string;};
 export function CourseDetail({slug}:{slug:string}) {
  const [course,setCourse]=useState<Course|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  useEffect(()=>{fetch('/api/learning/courses?slug='+encodeURIComponent(slug),{cache:'no-store'}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||'Unable to load course.');setCourse((d.courses||[])[0]||null)}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[slug]);
@@ -20,7 +20,7 @@ export function CourseDetail({slug}:{slug:string}) {
     {course.instructor_name&&<section className="border-t border-[#D7DBE0] pt-4"><h2 className="font-bold mb-1">Instructor</h2><p>{course.instructor_name}</p>{course.instructor_bio&&<p className="text-[13px] text-[#555] mt-1">{course.instructor_bio}</p>}</section>}
     </div>
     <aside className="bg-[#F7F8FA] border border-[#D7DBE0] p-4 h-fit"><h2 className="font-bold text-lg mb-3">Course information</h2><div className="text-[13px] space-y-2 mb-4"><p><strong>Level:</strong> {course.course_level}</p><p><strong>Language:</strong> {course.course_language}</p>{course.estimated_duration&&<p><strong>Duration:</strong> {course.estimated_duration}</p>}{course.starts_at&&<p><strong>Starts:</strong> {new Date(course.starts_at).toLocaleString()}</p>}{course.capacity&&<p><strong>Capacity:</strong> {course.capacity} learners</p>}</div>
-    {forthcoming||active?<button disabled={busy} onClick={register} className="obrc-btn obrc-btn-primary w-full">{busy?'Processing…':forthcoming?'Pre-register now':'Enrol and start learning'}</button>:<p className="text-[13px] text-[#555]">This course is not currently accepting registrations.</p>}
+    {(forthcoming||active)&&course.enrolment_type!=='invitation'?<button disabled={busy} onClick={register} className="obrc-btn obrc-btn-primary w-full">{busy?'Processing…':forthcoming?'Pre-register now':course.enrolment_type==='approval'?'Request enrolment':'Enrol and start learning'}</button>:<p className="text-[13px] text-[#555]">{course.enrolment_type==='invitation'?'This course is available by invitation.':'This course is not currently accepting registrations.'}</p>}
     {message&&<p role="status" className="mt-3 text-[13px] text-green-800">{message}</p>}{error&&<p role="alert" className="mt-3 text-[13px] text-red-700">{error}</p>}
     <p className="text-[11px] text-[#666] mt-3">Use your existing OBRC account. No separate Learning Circle registration is required.</p></aside>
    </div>
