@@ -39,7 +39,7 @@ export function LearnerClassroom({slug}:{slug:string}){
       {result&&<div className={'mt-5 p-4 border '+(result.passed?'border-green-300 bg-green-50':'border-amber-300 bg-amber-50')}><h4 className="font-bold text-lg">{result.passed?'Module passed':'Not passed yet'}</h4><p className="text-[13px] mt-1">Score: {result.score??result.attempt?.score}% ({result.correct}/{result.total} correct).</p><div className="mt-3 space-y-3">{result.feedback?.map((f:any,i:number)=><div key={f.questionId} className="text-[12px]"><strong>{i+1}. {f.correct?'Correct':'Incorrect'}</strong><p>{f.explanation}</p>{!f.correct&&<p>Correct answer: {Array.isArray(f.correctAnswers)?f.correctAnswers.join(', '):f.correctAnswers}</p>}</div>)}</div>{result.passed&&<p className="font-semibold text-green-900 mt-3">You have unlocked the next module.</p>}</div>}
      </section>
      {current.passed&&next>=0&&<button className="obrc-btn obrc-btn-primary mt-4" onClick={()=>{setModuleIndex(next);setAnswers({});setResult(null)}}>Continue to next module →</button>}
-     {current.passed&&next<0&&<div className="p-4 mt-4 bg-green-50 border border-green-300"><strong>Congratulations!</strong><p className="text-[13px]">You have passed every currently published module in this course.</p></div>}
+     {current.passed&&next<0&&<div className="p-4 mt-4 bg-green-50 border border-green-300"><strong>Congratulations!</strong><p className="text-[13px]">You have passed every currently published module in this course.</p>{result?.certificate?.certificate_number&&<Link href={'/learning/certificate/'+encodeURIComponent(result.certificate.certificate_number)} className="obrc-btn obrc-btn-primary mt-3 inline-flex">View your certificate</Link>}</div>}
     </>}
    </main>
   </div>
