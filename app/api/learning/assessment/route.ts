@@ -1,22 +1,24 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
+import {createAdminClient} from '@/lib/supabase/admin';
 function normalise(v:any){return (Array.isArray(v)?v:[v]).filter(x=>typeof x==='string').sort()}
 export async function POST(request:Request){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();
  if(!user)return NextResponse.json({error:'Sign in required.'},{status:401});
+ const admin=createAdminClient();
  const b=await request.json();if(!b.moduleId||!b.answers||typeof b.answers!=='object')return NextResponse.json({error:'Module and answers are required.'},{status:400});
- const {data:module}=await supabase.from('learning_modules').select('id,course_id,module_order,is_published').eq('id',b.moduleId).eq('is_published',true).maybeSingle();
+ const {data:module}=await admin.from('learning_modules').select('id,course_id,module_order,is_published').eq('id',b.moduleId).eq('is_published',true).maybeSingle();
  if(!module)return NextResponse.json({error:'Module not found.'},{status:404});
  const [{data:course},{data:enrollment},{data:questions},{data:lessons},{data:progress},{data:modules}]=await Promise.all([
-  supabase.from('learning_courses').select('id,passing_score,sequential_modules').eq('id',module.course_id).maybeSingle(),
-  supabase.from('learning_enrollments').select('id').eq('course_id',module.course_id).eq('user_id',user.id).eq('status','enrolled').maybeSingle(),
-  supabase.from('learning_questions').select('id,question_text,question_type,options,correct_answers,explanation,question_order').eq('module_id',module.id).order('question_order',{ascending:true}),
-  supabase.from('learning_lessons').select('id').eq('module_id',module.id).eq('is_published',true),
-  supabase.from('learning_progress').select('lesson_id,video_completed,summary_viewed').eq('module_id',module.id),
-  supabase.from('learning_modules').select('id,module_order,is_published').eq('course_id',module.course_id).eq('is_published',true).order('module_order',{ascending:true})
+  admin.from('learning_courses').select('id,passing_score,sequential_modules').eq('id',module.course_id).maybeSingle(),
+  admin.from('learning_enrollments').select('id').eq('course_id',module.course_id).eq('user_id',user.id).eq('status','enrolled').maybeSingle(),
+  admin.from('learning_questions').select('id,question_text,question_type,options,correct_answers,explanation,question_order').eq('module_id',module.id).order('question_order',{ascending:true}),
+  admin.from('learning_lessons').select('id').eq('module_id',module.id).eq('is_published',true),
+  admin.from('learning_progress').select('lesson_id,video_completed,summary_viewed').eq('module_id',module.id),
+  admin.from('learning_modules').select('id,module_order,is_published').eq('course_id',module.course_id).eq('is_published',true).order('module_order',{ascending:true})
  ]);
  if(!enrollment)return NextResponse.json({error:'You are not enrolled in this course.'},{status:403});
- if(course?.sequential_modules){const prior=(modules||[]).filter(x=>x.module_order<module.module_order);if(prior.length){const {data:passed}=await supabase.from('learning_assessment_attempts').select('module_id').eq('enrollment_id',enrollment.id).eq('passed',true).in('module_id',prior.map(x=>x.id));const passedIds=new Set((passed||[]).map(x=>x.module_id));if(prior.some(x=>!passedIds.has(x.id)))return NextResponse.json({error:'Complete the previous module assessment before attempting this one.'},{status:403})}}
+ if(course?.sequential_modules){const prior=(modules||[]).filter(x=>x.module_order<module.module_order);if(prior.length){const {data:passed}=await admin.from('learning_assessment_attempts').select('module_id').eq('enrollment_id',enrollment.id).eq('passed',true).in('module_id',prior.map(x=>x.id));const passedIds=new Set((passed||[]).map(x=>x.module_id));if(prior.some(x=>!passedIds.has(x.id)))return NextResponse.json({error:'Complete the previous module assessment before attempting this one.'},{status:403})}}
  const done=new Map((progress||[]).map(x=>[x.lesson_id,Boolean(x.video_completed&&x.summary_viewed)]));
  if((lessons||[]).some(l=>!done.get(l.id)))return NextResponse.json({error:'Watch every video and review every lesson summary before taking this module test.'},{status:409});
  if(!questions?.length)return NextResponse.json({error:'This module does not have any assessment questions yet.'},{status:409});
