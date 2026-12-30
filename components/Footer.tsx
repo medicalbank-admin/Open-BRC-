@@ -86,6 +86,16 @@ export function Footer() {
 
           <div>
             <h2 className="font-bold text-[12px] uppercase tracking-[0.04em] text-[#1A1A1A] mb-2">
+              Learning
+            </h2>
+            <ul className="space-y-1">
+              <li><Link href="/learning" className="obrc-link">Learning Circle</Link></li>
+              <li><Link href="/learning/my-learning" className="obrc-link">My Learning</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="font-bold text-[12px] uppercase tracking-[0.04em] text-[#1A1A1A] mb-2">
               Community
             </h2>
             <ul className="space-y-1">
