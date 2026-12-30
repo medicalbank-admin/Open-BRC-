@@ -28,8 +28,6 @@ export function StaffAmbassadorQueue() {
     hydrated,
     ambassadorApplications,
     ambassadors,
-    staffUpdateAmbStatus,
-    staffApproveAmbassadorApp,
     showNotice,
   } = useApp();
   const searchParams = useSearchParams();
