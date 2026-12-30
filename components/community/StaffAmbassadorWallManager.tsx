@@ -81,12 +81,6 @@ export function StaffAmbassadorWallManager() {
     staffRole,
     hydrated,
     ambassadors,
-    staffEditAmbassador,
-    staffPublishAmb,
-    staffUnpublishAmbassadorProfile,
-    staffActivateAmb,
-    staffDeactivateAmb,
-    staffRemoveAmbassadorProfile,
     showNotice,
   } = useApp();
 
