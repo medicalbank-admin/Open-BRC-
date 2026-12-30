@@ -49,6 +49,7 @@ export function Header() {
   // Public navigation: author-facing repository links only (zero staff/admin/editor links)
   const links = [
     { href: '/search', label: 'Search', active: pathname === '/search' },
+    { href: '/learning', label: 'Learning Circle', active: pathname?.startsWith('/learning') || false },
     {
       href: '/records',
       label: 'Records',
@@ -201,6 +202,14 @@ export function Header() {
                   <div className="text-[12px] text-[#555555] truncate">{user.email}</div>
                 </div>
                 <Link
+                  href="/learning/my-learning"
+                  onClick={closeMenus}
+                  role="menuitem"
+                  className="block px-3 py-1.5 text-[#1A5FB4] hover:bg-[#E8EEF5] hover:underline"
+                >
+                  My Learning
+                </Link>
+                <Link
                   href="/account"
                   onClick={closeMenus}
                   role="menuitem"
@@ -281,6 +290,13 @@ export function Header() {
               </Link>
             ))}
             <Link
+              href="/learning"
+              onClick={closeMenus}
+              className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
+            >
+              Learning Circle
+            </Link>
+            <Link
               href="/membership"
               onClick={closeMenus}
               className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
@@ -303,6 +319,13 @@ export function Header() {
             </Link>
             {user ? (
               <>
+                <Link
+                  href="/learning/my-learning"
+                  onClick={closeMenus}
+                  className="py-1 text-[#1A5FB4] hover:underline border-b border-[#EFEFEF]"
+                >
+                  My Learning
+                </Link>
                 <Link
                   href="/account"
                   onClick={closeMenus}
