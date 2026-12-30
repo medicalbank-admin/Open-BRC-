@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     if (courseError || !course) return NextResponse.json({ error: 'Course not found.' }, { status: 404 });
     if (course.registration_deadline && new Date(course.registration_deadline).getTime() < Date.now()) return NextResponse.json({ error: 'Registration for this course has closed.' }, { status: 409 });
     if (course.status === 'forthcoming') {
-      if (course.enrolment_type !== 'open') return NextResponse.json({ error: 'This course requires administrator-managed registration. Please contact OBRC.' }, { status: 403 });
+      if (!['open','approval'].includes(course.enrolment_type)) return NextResponse.json({ error: 'This course is invitation-only. Please contact OBRC.' }, { status: 403 });
       const { data: existing } = await supabase.from('learning_preregistrations').select('id,status').eq('course_id',course.id).eq('user_id',user.id).maybeSingle();
       if (existing) return NextResponse.json({ registration: existing, message: 'You are already registered for this forthcoming course.' });
       const { data, error } = await supabase.from('learning_preregistrations').insert({ course_id: course.id, user_id: user.id, status: 'pre_registered' }).select('id,status').single();
