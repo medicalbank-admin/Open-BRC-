@@ -16,7 +16,7 @@ const fields = 'id,slug,title,subtitle,description,category,cover_image_url,inst
 
 function validate(body: any, partial = false) {
   const required = ['slug','title','description','category','courseLevel','courseLanguage','status','enrolmentType'];
-  if (!partial) for (const key of required) if (typeof body[key] !== 'string' || !body[key].trim()) return \`\${key} is required.\`;
+  if (!partial) for (const key of required) if (typeof body[key] !== 'string' || !body[key].trim()) return key + ' is required.';
   if (body.slug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(body.slug)) return 'Use a URL-safe course slug (lowercase letters, numbers and hyphens).';
   if (body.status && !['draft','forthcoming','active','completed','archived'].includes(body.status)) return 'Invalid course status.';
   if (body.courseLevel && !['Beginner','Intermediate','Advanced','All levels'].includes(body.courseLevel)) return 'Invalid course level.';
