@@ -149,116 +149,88 @@ export function StaffAmbassadorWallManager() {
     setEditing(toFormState(a));
   };
 
-  const saveForm = (publishAfterSave: boolean) => {
+  const saveForm = async (publishAfterSave: boolean) => {
     if (!editing) return;
     setFormError(null);
-    const cleanedSlug = slugify(editing.slug || editing.displayName);
-    const updates: Partial<Ambassador> = {
-      displayName: editing.displayName.trim(),
-      slug: cleanedSlug,
-      title: editing.title.trim() || 'OBRC Ambassador',
-      institution: editing.institution.trim(),
-      department: editing.department.trim() || undefined,
-      position: editing.position.trim() || undefined,
-      country: editing.country.trim(),
-      region: editing.region.trim() || undefined,
-      languages: editing.languages
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      focusAreas: editing.focusAreas
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      publicEmail: editing.publicEmail.trim() || undefined,
-      orcid: editing.orcid.trim() || undefined,
-      profileUrl: editing.profileUrl.trim() || undefined,
-      bio: editing.bio.trim(),
-      activities: editing.activities.trim(),
-      appointedAt: editing.appointedAt,
-      termEnd: editing.termEnd || undefined,
-      photoUrl: editing.photoUrl,
-      photoAlt: editing.photoAlt.trim() || undefined,
-      useInitialsFallback: editing.useInitialsFallback,
-      active: editing.active,
+    const target = ambassadors.find((x) => x.id === editing.id);
+    if (!target) { setFormError('Ambassador record not found.'); return; }
+    const merged: Ambassador = {
+      ...target, displayName: editing.displayName.trim(), slug: slugify(editing.slug || editing.displayName),
+      title: editing.title.trim() || 'OBRC Ambassador', institution: editing.institution.trim(),
+      department: editing.department.trim() || undefined, position: editing.position.trim() || undefined,
+      country: editing.country.trim(), region: editing.region.trim() || undefined,
+      languages: editing.languages.split(',').map(s=>s.trim()).filter(Boolean),
+      focusAreas: editing.focusAreas.split(',').map(s=>s.trim()).filter(Boolean),
+      publicEmail: editing.publicEmail.trim() || undefined, orcid: editing.orcid.trim() || undefined,
+      profileUrl: editing.profileUrl.trim() || undefined, bio: editing.bio.trim(),
+      activities: editing.activities.trim(), appointedAt: editing.appointedAt,
+      termEnd: editing.termEnd || undefined, photoUrl: editing.photoUrl,
+      photoAlt: editing.photoAlt.trim() || undefined, useInitialsFallback: editing.useInitialsFallback,
+      active: editing.active, published: publishAfterSave || target.published,
     };
-
-    const targetCandidate = ambassadors.find((a) => a.id === editing.id);
-    if (!targetCandidate) {
-      setFormError('Ambassador record not found.');
-      return;
+    if (merged.published) {
+      const issue = validateAmbassadorForPublish(merged);
+      if (issue) { setFormError(issue); return; }
     }
-
-    if (publishAfterSave || targetCandidate.published) {
-      const merged: Ambassador = {
-        ...targetCandidate,
-        ...updates,
-        displayName: updates.displayName || '',
-        institution: updates.institution || '',
-        country: updates.country || '',
-        bio: updates.bio || '',
-      };
-      const vErr = validateAmbassadorForPublish(merged);
-      if (vErr) {
-        setFormError(vErr);
-        return;
-      }
-    }
-
     try {
-      staffEditAmbassador(editing.id, updates);
-      if (publishAfterSave && !targetCandidate.published) {
-        staffPublishAmb(editing.id);
-        showNotice(`Saved and published "${updates.displayName}" to the Ambassador Wall.`);
-      } else {
-        showNotice(`Saved ambassador profile "${updates.displayName}".`);
-      }
-      setEditing(null);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Unable to save ambassador profile.');
-    }
+      const response = await fetch('/api/staff/ambassadors', {
+        method:'PATCH', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(merged),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to save profile.');
+      showNotice(publishAfterSave && !target.published
+        ? `Saved and published "${merged.displayName}" to the Ambassador Wall.`
+        : `Saved ambassador profile "${merged.displayName}".`);
+      window.location.reload();
+    } catch(err) { setFormError(err instanceof Error ? err.message : 'Unable to save ambassador profile.'); }
   };
 
-  const handlePublishQuick = (a: Ambassador) => {
+  const updateProfile = async (a: Ambassador, updates: Partial<Ambassador>, message: string) => {
+    const merged = { ...a, ...updates };
+    const response = await fetch('/api/staff/ambassadors', {
+      method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(merged),
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || 'Unable to update profile.');
+    showNotice(message);
+    window.location.reload();
+  };
+
+  const handlePublishQuick = async (a: Ambassador) => {
     setActionError(null);
     try {
-      staffPublishAmb(a.id);
-      showNotice(`Published "${a.displayName}" to the Ambassador Wall.`);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to publish ambassador.');
-    }
+      const issue = validateAmbassadorForPublish(a);
+      if (issue) throw new Error(issue);
+      await updateProfile(a, { published:true }, `Published "${a.displayName}" to the Ambassador Wall.`);
+    } catch(err) { setActionError(err instanceof Error ? err.message : 'Unable to publish ambassador.'); }
   };
 
-  const handleToggleActive = (a: Ambassador) => {
+  const handleToggleActive = async (a: Ambassador) => {
     setActionError(null);
     try {
-      if (a.active) {
-        staffDeactivateAmb(a.id);
-        showNotice(`Deactivated "${a.displayName}".`);
-      } else {
-        staffActivateAmb(a.id);
-        showNotice(`Activated "${a.displayName}".`);
-      }
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to update status.');
-    }
+      await updateProfile(a, { active:!a.active }, `${a.active?'Deactivated':'Activated'} "${a.displayName}".`);
+    } catch(err) { setActionError(err instanceof Error ? err.message : 'Unable to update status.'); }
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (!confirmState) return;
     setActionError(null);
     try {
       if (confirmState.type === 'unpublish') {
-        staffUnpublishAmbassadorProfile(confirmState.amb.id);
-        showNotice(`Unpublished "${confirmState.amb.displayName}" from the Ambassador Wall.`);
+        await updateProfile(confirmState.amb, { published:false }, `Unpublished "${confirmState.amb.displayName}" from the Ambassador Wall.`);
       } else {
-        staffRemoveAmbassadorProfile(confirmState.amb.id);
-        showNotice(
-          `Removed "${confirmState.amb.displayName}" from the wall. Application history retained.`
-        );
+        const response = await fetch('/api/staff/ambassadors', {
+          method:'DELETE', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({id:confirmState.amb.id}),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Unable to remove profile.');
+        showNotice(`Removed "${confirmState.amb.displayName}" from the wall. Application history retained.`);
+        window.location.reload();
       }
       setConfirmState(null);
-    } catch (err) {
+    } catch(err) {
       setActionError(err instanceof Error ? err.message : 'Action failed.');
       setConfirmState(null);
     }
