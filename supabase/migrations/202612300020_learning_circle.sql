@@ -197,6 +197,6 @@ on conflict(id) do update set public=false,file_size_limit=52428800,allowed_mime
 drop policy if exists learning_resources_staff_insert on storage.objects;
 create policy learning_resources_staff_insert on storage.objects for insert to authenticated with check(bucket_id='learning-resources' and exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 drop policy if exists learning_resources_staff_select on storage.objects;
-create policy learning_resources_staff_select on storage.objects for select to authenticated using(bucket_id='learning-resources' and (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')) or exists(select 1 from public.learning_enrollments e where e.user_id=auth.uid())));
+create policy learning_resources_staff_select on storage.objects for select to authenticated using(bucket_id='learning-resources' and exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
 drop policy if exists learning_resources_staff_delete on storage.objects;
 create policy learning_resources_staff_delete on storage.objects for delete to authenticated using(bucket_id='learning-resources' and exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('admin','editor')));
