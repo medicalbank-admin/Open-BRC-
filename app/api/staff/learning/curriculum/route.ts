@@ -16,7 +16,7 @@ export async function GET(request:Request){
  const {data:modules,error}=await auth.supabase.from('learning_modules').select('id,course_id,title,description,module_order,is_published,learning_lessons(id,module_id,title,video_url,video_duration_seconds,summary,key_points,resources,lesson_order,is_published)').eq('course_id',courseId).order('module_order',{ascending:true});
  if(error)return NextResponse.json({error:error.message},{status:400});
  const moduleIds=(modules||[]).map((m:any)=>m.id);
- const {data:questions,qError}=moduleIds.length?await auth.supabase.from('learning_questions').select('id,module_id,question_text,question_type,options,correct_answers,explanation,question_order').in('module_id',moduleIds).order('question_order',{ascending:true}):{data:[],error:null};
+ const {data:questions,error:qError}=moduleIds.length?await auth.supabase.from('learning_questions').select('id,module_id,question_text,question_type,options,correct_answers,explanation,question_order').in('module_id',moduleIds).order('question_order',{ascending:true}):{data:[],error:null};
  if(qError)return NextResponse.json({error:qError.message},{status:400});
  const enriched=(modules||[]).map((m:any)=>({...m,learning_lessons:(m.learning_lessons||[]).sort((a:any,b:any)=>a.lesson_order-b.lesson_order),questions:(questions||[]).filter((q:any)=>q.module_id===m.id)}));
  return NextResponse.json({modules:enriched},{headers:{'Cache-Control':'no-store'}});
