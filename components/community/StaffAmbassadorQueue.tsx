@@ -92,47 +92,51 @@ export function StaffAmbassadorQueue() {
     return <StaffPlainNotFound />;
   }
 
-  const runImmediate = (id: string, target: ApplicationStatus) => {
+  const runImmediate = async (id: string, target: ApplicationStatus) => {
     setActionError(null);
     try {
-      if (target === 'Approved') {
-        const res = staffApproveAmbassadorApp(id, '');
-        showNotice(
-          `Approved ${id}. Draft profile "${res.ambassador.displayName}" created (unpublished).`
-        );
-      } else {
-        staffUpdateAmbStatus(id, target, '');
-        showNotice(`Ambassador application ${id} updated to ${target}.`);
-      }
+      const application = ambassadorApplications.find((item) => item.id === id || item.applicationId === id);
+      if (!application) throw new Error('Application not found.');
+      const response = await fetch('/api/staff/ambassador-applications', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(target === 'Approved'
+          ? { id: application.id, action: 'approve', note: '' }
+          : { id: application.id, workflowStatus: target, note: '' }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Transition failed.');
+      showNotice(target === 'Approved'
+        ? `Approved ${id}. An unpublished draft profile was created in Supabase.`
+        : `Ambassador application ${id} updated to ${target}.`);
+      window.location.reload();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Transition failed.');
     }
   };
 
-  const confirmPending = () => {
+  const confirmPending = async () => {
     if (!pendingAction) return;
-    const needsNote =
-      pendingAction.targetStatus === 'Declined' ||
-      pendingAction.targetStatus === 'Additional Information Requested';
+    const needsNote = pendingAction.targetStatus === 'Declined' || pendingAction.targetStatus === 'Additional Information Requested';
     if (needsNote && !modalNote.trim()) {
       setModalError('A plain decision note visible to the applicant is required.');
       return;
     }
     try {
-      if (pendingAction.targetStatus === 'Approved') {
-        const res = staffApproveAmbassadorApp(pendingAction.id, modalNote);
-        showNotice(
-          `Approved ${pendingAction.id}. Draft profile "${res.ambassador.displayName}" created (unpublished).`
-        );
-      } else {
-        staffUpdateAmbStatus(pendingAction.id, pendingAction.targetStatus, modalNote);
-        showNotice(
-          `Ambassador application ${pendingAction.id} updated to ${pendingAction.targetStatus}.`
-        );
-      }
-      setPendingAction(null);
-      setModalNote('');
-      setModalError(null);
+      const application = ambassadorApplications.find((item) => item.id === pendingAction.id || item.applicationId === pendingAction.id);
+      if (!application) throw new Error('Application not found.');
+      const response = await fetch('/api/staff/ambassador-applications', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pendingAction.targetStatus === 'Approved'
+          ? { id: application.id, action: 'approve', note: modalNote }
+          : { id: application.id, workflowStatus: pendingAction.targetStatus, note: modalNote }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to update application.');
+      showNotice(pendingAction.targetStatus === 'Approved'
+        ? `Approved ${pendingAction.id}. An unpublished draft profile was created in Supabase.`
+        : `Ambassador application ${pendingAction.id} updated to ${pendingAction.targetStatus}.`);
+      setPendingAction(null); setModalNote(''); setModalError(null);
+      window.location.reload();
     } catch (err) {
       setModalError(err instanceof Error ? err.message : 'Unable to update status.');
     }
