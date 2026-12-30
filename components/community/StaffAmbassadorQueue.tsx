@@ -119,10 +119,17 @@ export function StaffAmbassadorQueue() {
       return;
     }
     try {
-      staffUpdateAmbStatus(pendingAction.id, pendingAction.targetStatus, modalNote);
-      showNotice(
-        `Ambassador application ${pendingAction.id} updated to ${pendingAction.targetStatus}.`
-      );
+      if (pendingAction.targetStatus === 'Approved') {
+        const res = staffApproveAmbassadorApp(pendingAction.id, modalNote);
+        showNotice(
+          `Approved ${pendingAction.id}. Draft profile "${res.ambassador.displayName}" created (unpublished).`
+        );
+      } else {
+        staffUpdateAmbStatus(pendingAction.id, pendingAction.targetStatus, modalNote);
+        showNotice(
+          `Ambassador application ${pendingAction.id} updated to ${pendingAction.targetStatus}.`
+        );
+      }
       setPendingAction(null);
       setModalNote('');
       setModalError(null);
