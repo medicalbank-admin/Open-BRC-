@@ -298,6 +298,28 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
       {/* Decision panel */}
       <section className="border border-[#244B73] bg-[#F7F8FA] p-4 space-y-3">
         <h2 className="text-[17px] font-bold">Decision Panel</h2>
+        {app.status === 'Approved' && !linkedAmbassador && (
+          <div className="border border-[#8A5A00] bg-[#FFF8E6] p-3 space-y-2">
+            <p className="text-[13px] text-[#6B4600]">
+              This application is approved, but its Ambassador Wall draft is missing.
+              You can safely create the missing unpublished profile from the approved application.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  const res = staffApproveAmbassadorApp(app.applicationId, '');
+                  showNotice(`Created missing draft profile "${res.ambassador.displayName}" (unpublished).`);
+                } catch (err) {
+                  setDecisionError(err instanceof Error ? err.message : 'Unable to create draft profile.');
+                }
+              }}
+              className="obrc-btn obrc-btn-primary"
+            >
+              Create Missing Draft Profile
+            </button>
+          </div>
+        )}
         {allowed.length === 0 ? (
           <p className="text-[13px] text-[#555555]">
             This application is in terminal status <strong>{app.status}</strong>. No
