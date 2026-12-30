@@ -61,32 +61,28 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
   const internalNotes = app.adminNotes.filter((n) => !n.visibleToApplicant);
   const applicantVisibleNotes = app.adminNotes.filter((n) => n.visibleToApplicant);
 
-  const applyStatus = (target: ApplicationStatus) => {
+  const applyStatus = async (target: ApplicationStatus) => {
     setDecisionError(null);
-    if (
-      (target === 'Declined' || target === 'Additional Information Requested') &&
-      !decisionNote.trim()
-    ) {
-      setDecisionError(
-        `A decision note visible to the applicant is required for "${target}".`
-      );
+    if ((target === 'Declined' || target === 'Additional Information Requested') && !decisionNote.trim()) {
+      setDecisionError(`A decision note visible to the applicant is required for "${target}".`);
       return;
     }
     try {
-      if (target === 'Approved') {
-        const res = staffApproveAmbassadorApp(app.applicationId, decisionNote);
-        setDecisionNote('');
-        setSelectedTransition('');
-        showNotice(
-          `Approved ${app.applicationId}. Draft profile "${res.ambassador.displayName}" created (unpublished).`
-        );
-      } else {
-        staffUpdateAmbStatus(app.applicationId, target, decisionNote);
-        setDecisionNote('');
-        setSelectedTransition('');
-        setConfirmDecline(false);
-        showNotice(`Ambassador application ${app.applicationId} updated to ${target}.`);
-      }
+      const response = await fetch('/api/staff/ambassador-applications', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(target === 'Approved'
+          ? { id: app.id, action: 'approve', note: decisionNote }
+          : { id: app.id, workflowStatus: target, note: decisionNote }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to update application.');
+      setDecisionNote('');
+      setSelectedTransition('');
+      setConfirmDecline(false);
+      showNotice(target === 'Approved'
+        ? `Approved ${app.applicationId}. An unpublished draft profile has been created in Supabase.`
+        : `Ambassador application ${app.applicationId} updated to ${target}.`);
+      window.location.reload();
     } catch (err) {
       setDecisionError(err instanceof Error ? err.message : 'Unable to update status.');
     }
@@ -94,18 +90,7 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
 
   const handleSaveInternalNote = (e: React.FormEvent) => {
     e.preventDefault();
-    setInternalError(null);
-    if (!internalNote.trim()) {
-      setInternalError('Enter an internal note before saving.');
-      return;
-    }
-    try {
-      staffAddAmbNote(app.applicationId, internalNote);
-      setInternalNote('');
-      showNotice('Internal staff note added.');
-    } catch (err) {
-      setInternalError(err instanceof Error ? err.message : 'Unable to save note.');
-    }
+    setInternalError('Internal notes will be enabled after the database audit-trail extension is connected.');
   };
 
   return (
