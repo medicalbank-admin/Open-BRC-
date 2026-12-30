@@ -5,7 +5,7 @@ export async function GET(request:Request){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();
  if(!user)return NextResponse.json({error:'Sign in to access your course.'},{status:401});
  const courseId=new URL(request.url).searchParams.get('courseId');if(!courseId)return NextResponse.json({error:'Course ID is required.'},{status:400});
- const {data:enrollment}=await supabase.from('learning_enrollments').select('id,status,course_id').eq('course_id',courseId).eq('user_id',user.id).eq('status','enrolled').maybeSingle();
+ const {data:enrollment}=await supabase.from('learning_enrollments').select('id,status,course_id').eq('course_id',courseId).eq('user_id',user.id).in('status',['enrolled','completed']).maybeSingle();
  if(!enrollment)return NextResponse.json({error:'You must be enrolled to access this course.'},{status:403});
  const [{data:course},{data:modules},{data:progress},{data:attempts}]=await Promise.all([
   supabase.from('learning_courses').select('id,slug,title,description,passing_score,sequential_modules,certificate_enabled,status').eq('id',courseId).maybeSingle(),
