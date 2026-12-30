@@ -233,12 +233,18 @@ export function AmbassadorApplicationForm() {
     return null;
   };
 
-  const handleSaveDraft = () => {
+  const handleSaveDraft = async () => {
     setError(null);
     try {
-      const saved = saveAmbassadorApplication(buildPayload(), false, workingDraftId);
-      setWorkingDraftId(saved.applicationId);
-      showNotice(`Ambassador draft saved (${saved.applicationId}).`);
+      const response = await fetch('/api/ambassadors/applications', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: buildPayload(), submitNow: false, existingId: workingDraftId }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to save draft.');
+      const saved = payload.application;
+      setWorkingDraftId(saved.application_code || saved.id);
+      showNotice(`Ambassador draft saved (${saved.application_code || saved.id}).`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save draft.');
     }
@@ -256,7 +262,7 @@ export function AmbassadorApplicationForm() {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleFinalSubmit = () => {
+  const handleFinalSubmit = async () => {
     const v = validateForSubmit();
     if (v) {
       setError(v);
@@ -264,10 +270,18 @@ export function AmbassadorApplicationForm() {
       return;
     }
     try {
-      const submitted = saveAmbassadorApplication(buildPayload(), true, workingDraftId);
-      setSubmittedAppId(submitted.applicationId);
+      const response = await fetch('/api/ambassadors/applications', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: buildPayload(), submitNow: true, existingId: workingDraftId }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to submit application.');
+      const submitted = payload.application;
+      const applicationCode = submitted.application_code || submitted.id;
+      setSubmittedAppId(applicationCode);
+      setWorkingDraftId(applicationCode);
       setPhase('submitted');
-      showNotice(`Ambassador application submitted (${submitted.applicationId}).`);
+      showNotice(`Ambassador application submitted (${applicationCode}).`);
       if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit application.');
