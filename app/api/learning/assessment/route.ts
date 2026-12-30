@@ -10,7 +10,7 @@ export async function POST(request:Request){
  const {data:module}=await admin.from('learning_modules').select('id,course_id,module_order,is_published').eq('id',b.moduleId).eq('is_published',true).maybeSingle();
  if(!module)return NextResponse.json({error:'Module not found.'},{status:404});
  const [{data:course},{data:enrollment},{data:questions},{data:lessons},{data:progress},{data:modules}]=await Promise.all([
-  admin.from('learning_courses').select('id,passing_score,sequential_modules').eq('id',module.course_id).maybeSingle(),
+  admin.from('learning_courses').select('id,passing_score,sequential_modules,certificate_enabled').eq('id',module.course_id).maybeSingle(),
   admin.from('learning_enrollments').select('id').eq('course_id',module.course_id).eq('user_id',user.id).eq('status','enrolled').maybeSingle(),
   admin.from('learning_questions').select('id,question_text,question_type,options,correct_answers,explanation,question_order').eq('module_id',module.id).order('question_order',{ascending:true}),
   admin.from('learning_lessons').select('id').eq('module_id',module.id).eq('is_published',true),
