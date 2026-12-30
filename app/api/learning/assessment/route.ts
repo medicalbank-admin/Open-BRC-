@@ -30,5 +30,25 @@ export async function POST(request:Request){
   const {data:lessonRows}=await admin.from('learning_lessons').select('id').eq('module_id',module.id).eq('is_published',true);
   for(const l of lessonRows||[]){await admin.from('learning_progress').upsert({enrollment_id:enrollment.id,lesson_id:l.id,module_id:module.id,video_completed:true,summary_viewed:true,assessment_passed:true,updated_at:new Date().toISOString(),completed_at:new Date().toISOString()},{onConflict:'enrollment_id,lesson_id'})}
  }
- return NextResponse.json({attempt,correct,total:questions.length,feedback,passed,nextModuleUnlocked:passed},{headers:{'Cache-Control':'no-store'}});
+ let courseCompleted=false;let certificate=null;
+ if(passed&&course){
+  const {data:allModules}=await admin.from('learning_modules').select('id').eq('course_id',module.course_id).eq('is_published',true);
+  const moduleIds=(allModules||[]).map(x=>x.id);
+  if(moduleIds.length){
+   const {data:passedRows}=await admin.from('learning_assessment_attempts').select('module_id').eq('enrollment_id',enrollment.id).eq('passed',true).in('module_id',moduleIds);
+   const passedIds=new Set((passedRows||[]).map(x=>x.module_id));
+   courseCompleted=moduleIds.every(id=>passedIds.has(id));
+  }
+  if(courseCompleted){
+   const now=new Date().toISOString();
+   await admin.from('learning_enrollments').update({status:'completed',completed_at:now}).eq('id',enrollment.id);
+   if((course as any).certificate_enabled!==false){
+    const certificateNumber='OBRC-LC-'+new Date().getUTCFullYear()+'-'+crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
+    const {data:issued}=await admin.from('learning_certificates').upsert({course_id:module.course_id,user_id:user.id,certificate_number:certificateNumber},{onConflict:'course_id,user_id',ignoreDuplicates:true}).select('id,certificate_number,issued_at').maybeSingle();
+    if(issued)certificate=issued;
+    else {const {data:existingCertificate}=await admin.from('learning_certificates').select('id,certificate_number,issued_at').eq('course_id',module.course_id).eq('user_id',user.id).maybeSingle();certificate=existingCertificate;}
+   }
+  }
+ }
+ return NextResponse.json({attempt,correct,total:questions.length,feedback,passed,nextModuleUnlocked:passed,courseCompleted,certificate},{headers:{'Cache-Control':'no-store'}});
 }
