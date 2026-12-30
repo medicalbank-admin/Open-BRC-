@@ -436,8 +436,15 @@ export function StaffCommunityConsole() {
           <AdminAmbassadorTable
             applications={ambQueue}
             onQuickStatus={(id, status) => {
-              staffUpdateCommunityAppStatus(id, status, '', true);
-              showNotice(`Ambassador application ${id} set to ${status}.`);
+              if (status === 'Approved') {
+                const res = staffApproveAmbassadorApp(id, '');
+                showNotice(
+                  `Approved ${id}. Draft profile "${res.ambassador.displayName}" created (unpublished).`
+                );
+              } else {
+                staffUpdateCommunityAppStatus(id, status, '', true);
+                showNotice(`Ambassador application ${id} set to ${status}.`);
+              }
             }}
             onApproveAmbassador={(id) => {
               const res = staffApproveAmbassadorApp(id, 'Approved for Ambassador Wall draft.');
