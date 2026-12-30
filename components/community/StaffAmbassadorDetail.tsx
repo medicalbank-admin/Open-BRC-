@@ -16,9 +16,6 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
     hydrated,
     ambassadorApplications,
     ambassadors,
-    staffUpdateAmbStatus,
-    staffApproveAmbassadorApp,
-    staffAddAmbNote,
     showNotice,
   } = useApp();
 
