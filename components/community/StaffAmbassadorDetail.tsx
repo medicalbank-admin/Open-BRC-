@@ -33,6 +33,7 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
   const [decisionNote, setDecisionNote] = useState('');
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [confirmDecline, setConfirmDecline] = useState(false);
+  const [creatingMissingProfile, setCreatingMissingProfile] = useState(false);
 
   const [internalNote, setInternalNote] = useState('');
   const [internalError, setInternalError] = useState<string | null>(null);
@@ -82,6 +83,25 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
       window.location.reload();
     } catch (err) {
       setDecisionError(err instanceof Error ? err.message : 'Unable to update status.');
+    }
+  };
+
+  const createMissingDraftProfile = async () => {
+    setDecisionError(null);
+    setCreatingMissingProfile(true);
+    try {
+      const response = await fetch('/api/staff/ambassador-applications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: app.id, action: 'approve', note: '' }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to create the missing draft profile.');
+      showNotice(`The missing unpublished draft profile for ${app.fullName} has been created or restored in Supabase.`);
+      window.location.reload();
+    } catch (err) {
+      setDecisionError(err instanceof Error ? err.message : 'Unable to create the missing draft profile.');
+      setCreatingMissingProfile(false);
     }
   };
 
@@ -179,84 +199,27 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
 
           <table className="obrc-table text-[13px]">
             <tbody>
-              <tr>
-                <th className="w-[210px]">Full name</th>
-                <td>{app.fullName}</td>
-              </tr>
-              <tr>
-                <th>Private email</th>
-                <td>{app.email}</td>
-              </tr>
-              <tr>
-                <th>Public contact email</th>
-                <td>{app.publicEmail || 'Not provided'}</td>
-              </tr>
-              <tr>
-                <th>Institutional affiliation</th>
-                <td>{app.affiliation}</td>
-              </tr>
-              <tr>
-                <th>Position / title</th>
-                <td>{app.position}</td>
-              </tr>
-              <tr>
-                <th>Country / region</th>
-                <td>
-                  {app.country}
-                  {app.region ? ` (${app.region})` : ''}
-                </td>
-              </tr>
-              <tr>
-                <th>ORCID</th>
-                <td className="tabular-nums">{app.orcid || 'Not provided'}</td>
-              </tr>
-              <tr>
-                <th>Photo alt text</th>
-                <td>{app.photoAlt || 'Not provided'}</td>
-              </tr>
-              <tr>
-                <th>Proposed scope</th>
-                <td>{app.proposedScope}</td>
-              </tr>
-              <tr>
-                <th>Languages</th>
-                <td>{app.languages.join(', ') || 'Not provided'}</td>
-              </tr>
-              <tr>
-                <th>Focus / outreach activities</th>
-                <td>
-                  {app.outreachActivities.join(', ')}
-                  {app.otherActivity ? ` (${app.otherActivity})` : ''}
-                </td>
-              </tr>
-              <tr>
-                <th>Previous experience</th>
-                <td className="whitespace-pre-wrap">{app.previousExperience || 'Not provided'}</td>
-              </tr>
-              <tr>
-                <th>Motivation</th>
-                <td className="whitespace-pre-wrap">{app.motivation}</td>
-              </tr>
-              <tr>
-                <th>12-month proposed plan</th>
-                <td className="whitespace-pre-wrap">{app.proposedPlan12Months}</td>
-              </tr>
-              <tr>
-                <th>Expected commitment</th>
-                <td>{app.expectedTimeCommitment}</td>
-              </tr>
+              <tr><th className="w-[210px]">Full name</th><td>{app.fullName}</td></tr>
+              <tr><th>Private email</th><td>{app.email}</td></tr>
+              <tr><th>Public contact email</th><td>{app.publicEmail || 'Not provided'}</td></tr>
+              <tr><th>Institutional affiliation</th><td>{app.affiliation}</td></tr>
+              <tr><th>Position / title</th><td>{app.position}</td></tr>
+              <tr><th>Country / region</th><td>{app.country}{app.region ? ` (${app.region})` : ''}</td></tr>
+              <tr><th>ORCID</th><td className="tabular-nums">{app.orcid || 'Not provided'}</td></tr>
+              <tr><th>Photo alt text</th><td>{app.photoAlt || 'Not provided'}</td></tr>
+              <tr><th>Proposed scope</th><td>{app.proposedScope}</td></tr>
+              <tr><th>Languages</th><td>{app.languages.join(', ') || 'Not provided'}</td></tr>
+              <tr><th>Focus / outreach activities</th><td>{app.outreachActivities.join(', ')}{app.otherActivity ? ` (${app.otherActivity})` : ''}</td></tr>
+              <tr><th>Previous experience</th><td className="whitespace-pre-wrap">{app.previousExperience || 'Not provided'}</td></tr>
+              <tr><th>Motivation</th><td className="whitespace-pre-wrap">{app.motivation}</td></tr>
+              <tr><th>12-month proposed plan</th><td className="whitespace-pre-wrap">{app.proposedPlan12Months}</td></tr>
+              <tr><th>Expected commitment</th><td>{app.expectedTimeCommitment}</td></tr>
               <tr>
                 <th>Referees</th>
                 <td>
-                  {app.referees.length === 0 ? (
-                    'None provided'
-                  ) : (
+                  {app.referees.length === 0 ? 'None provided' : (
                     <ul className="list-disc pl-4 space-y-1">
-                      {app.referees.map((r) => (
-                        <li key={r.id}>
-                          <strong>{r.name}</strong> ({r.role}) — {r.email} [{r.relationship}]
-                        </li>
-                      ))}
+                      {app.referees.map((r) => <li key={r.id}><strong>{r.name}</strong> ({r.role}) — {r.email} [{r.relationship}]</li>)}
                     </ul>
                   )}
                 </td>
@@ -264,12 +227,7 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
               <tr>
                 <th>Declarations</th>
                 <td>
-                  Accurate info: {app.declarations.accurateInfo ? 'Yes' : 'No'} · Code of
-                  conduct: {app.declarations.agreeCodeOfConduct ? 'Yes' : 'No'} · Public
-                  listing consent: {app.declarations.consentPublicListing ? 'Yes' : 'No'} ·
-                  Photo consent: {app.declarations.consentPhotoUse ? 'Yes' : 'No'} ·
-                  Repository role acknowledged:{' '}
-                  {app.declarations.acknowledgeRepositoryRole ? 'Yes' : 'No'}
+                  Accurate info: {app.declarations.accurateInfo ? 'Yes' : 'No'} · Code of conduct: {app.declarations.agreeCodeOfConduct ? 'Yes' : 'No'} · Public listing consent: {app.declarations.consentPublicListing ? 'Yes' : 'No'} · Photo consent: {app.declarations.consentPhotoUse ? 'Yes' : 'No'} · Repository role acknowledged: {app.declarations.acknowledgeRepositoryRole ? 'Yes' : 'No'}
                 </td>
               </tr>
             </tbody>
@@ -288,18 +246,17 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
             </p>
             <button
               type="button"
-              onClick={() => {
-                try {
-                  const res = staffApproveAmbassadorApp(app.applicationId, '');
-                  showNotice(`Created missing draft profile "${res.ambassador.displayName}" (unpublished).`);
-                } catch (err) {
-                  setDecisionError(err instanceof Error ? err.message : 'Unable to create draft profile.');
-                }
-              }}
-              className="obrc-btn obrc-btn-primary"
+              disabled={creatingMissingProfile}
+              onClick={createMissingDraftProfile}
+              className="obrc-btn obrc-btn-primary disabled:opacity-60"
             >
-              Create Missing Draft Profile
+              {creatingMissingProfile ? 'Creating…' : 'Create Missing Draft Profile'}
             </button>
+          </div>
+        )}
+        {decisionError && (
+          <div role="alert" className="border border-[#8B1E1E] bg-[#FBEAEA] px-3 py-2 text-[13px] text-[#7A1C1C]">
+            {decisionError}
           </div>
         )}
         {allowed.length === 0 ? (
@@ -309,33 +266,12 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
           </p>
         ) : (
           <>
-            {decisionError && (
-              <div
-                role="alert"
-                className="border border-[#8B1E1E] bg-[#FBEAEA] px-3 py-2 text-[13px] text-[#7A1C1C]"
-              >
-                {decisionError}
-              </div>
-            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="amb-dec-status" className="block text-[13px] font-bold mb-1">
-                  Allowed status transition
-                </label>
-                <select
-                  id="amb-dec-status"
-                  value={selectedTransition}
-                  onChange={(e) =>
-                    setSelectedTransition(e.target.value as ApplicationStatus | '')
-                  }
-                  className="obrc-select w-full h-[36px]"
-                >
+                <label htmlFor="amb-dec-status" className="block text-[13px] font-bold mb-1">Allowed status transition</label>
+                <select id="amb-dec-status" value={selectedTransition} onChange={(e) => setSelectedTransition(e.target.value as ApplicationStatus | '')} className="obrc-select w-full h-[36px]">
                   <option value="">Select target status…</option>
-                  {allowed.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
+                  {allowed.map((st) => <option key={st} value={st}>{st}</option>)}
                 </select>
               </div>
             </div>
@@ -343,52 +279,28 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
               <label htmlFor="amb-dec-note" className="block text-[13px] font-bold mb-1">
                 Decision note (visible to applicant; required for Decline / Request Info)
               </label>
-              <textarea
-                id="amb-dec-note"
-                rows={3}
-                value={decisionNote}
-                onChange={(e) => setDecisionNote(e.target.value)}
-                className="obrc-textarea w-full bg-white"
-              />
+              <textarea id="amb-dec-note" rows={3} value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} className="obrc-textarea w-full bg-white" />
             </div>
             <div className="flex flex-wrap gap-2">
               {selectedTransition && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (selectedTransition === 'Declined') setConfirmDecline(true);
-                    else applyStatus(selectedTransition);
-                  }}
-                  className="obrc-btn obrc-btn-primary"
-                >
-                  Save Transition ({selectedTransition})
-                </button>
+                <button type="button" onClick={() => {
+                  if (selectedTransition === 'Declined') setConfirmDecline(true);
+                  else applyStatus(selectedTransition);
+                }} className="obrc-btn obrc-btn-primary">Save Transition ({selectedTransition})</button>
               )}
               {allowed.includes('Approved') && (
-                <button
-                  type="button"
-                  onClick={() => applyStatus('Approved')}
-                  className="obrc-btn obrc-btn-primary"
-                >
+                <button type="button" onClick={() => applyStatus('Approved')} className="obrc-btn obrc-btn-primary">
                   Approve Application (Create Draft Profile)
                 </button>
               )}
               {allowed.includes('Declined') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!decisionNote.trim()) {
-                      setDecisionError(
-                        'Enter a decision note visible to the applicant before declining.'
-                      );
-                      return;
-                    }
-                    setConfirmDecline(true);
-                  }}
-                  className="obrc-btn obrc-btn-danger"
-                >
-                  Decline
-                </button>
+                <button type="button" onClick={() => {
+                  if (!decisionNote.trim()) {
+                    setDecisionError('Enter a decision note visible to the applicant before declining.');
+                    return;
+                  }
+                  setConfirmDecline(true);
+                }} className="obrc-btn obrc-btn-danger">Decline</button>
               )}
             </div>
           </>
@@ -397,41 +309,18 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
 
       {/* Internal staff-only notes */}
       <section className="space-y-3">
-        <h2 className="text-[17px] font-bold">
-          Internal Notes (Staff Only — never shown to applicant)
-        </h2>
-        <form
-          onSubmit={handleSaveInternalNote}
-          className="border border-[#D7DBE0] bg-[#F7F8FA] p-3.5 space-y-2"
-        >
-          {internalError && (
-            <p role="alert" className="text-[12px] font-semibold text-[#8B1E1E]">
-              {internalError}
-            </p>
-          )}
-          <label htmlFor="amb-internal-note" className="block text-[13px] font-bold">
-            Add internal note
-          </label>
-          <textarea
-            id="amb-internal-note"
-            rows={2}
-            value={internalNote}
-            onChange={(e) => setInternalNote(e.target.value)}
-            className="obrc-textarea w-full bg-white"
-          />
-          <button type="submit" className="obrc-btn obrc-btn-sm">
-            Save internal note
-          </button>
+        <h2 className="text-[17px] font-bold">Internal Notes (Staff Only — never shown to applicant)</h2>
+        <form onSubmit={handleSaveInternalNote} className="border border-[#D7DBE0] bg-[#F7F8FA] p-3.5 space-y-2">
+          {internalError && <p role="alert" className="text-[12px] font-semibold text-[#8B1E1E]">{internalError}</p>}
+          <label htmlFor="amb-internal-note" className="block text-[13px] font-bold">Add internal note</label>
+          <textarea id="amb-internal-note" rows={2} value={internalNote} onChange={(e) => setInternalNote(e.target.value)} className="obrc-textarea w-full bg-white" />
+          <button type="submit" className="obrc-btn obrc-btn-sm">Save internal note</button>
         </form>
-
         {internalNotes.length > 0 && (
           <div className="space-y-2">
             {internalNotes.map((n) => (
               <div key={n.id} className="border border-[#D7DBE0] bg-white p-3 text-[13px]">
-                <div className="text-[12px] text-[#555555] mb-1">
-                  <strong>{n.author}</strong> ·{' '}
-                  <span className="tabular-nums">{n.timestamp}</span> · Internal only
-                </div>
+                <div className="text-[12px] text-[#555555] mb-1"><strong>{n.author}</strong> · <span className="tabular-nums">{n.timestamp}</span> · Internal only</div>
                 <p className="whitespace-pre-wrap">{n.text}</p>
               </div>
             ))}
@@ -444,10 +333,7 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
           <h2 className="text-[17px] font-bold">Decision Notes Shown to Applicant</h2>
           {applicantVisibleNotes.map((n) => (
             <div key={n.id} className="border border-[#D7DBE0] bg-[#F7F8FA] p-3 text-[13px]">
-              <div className="text-[12px] text-[#555555] mb-1">
-                <strong>{n.author}</strong> ·{' '}
-                <span className="tabular-nums">{n.timestamp}</span>
-              </div>
+              <div className="text-[12px] text-[#555555] mb-1"><strong>{n.author}</strong> · <span className="tabular-nums">{n.timestamp}</span></div>
               <p className="whitespace-pre-wrap">{n.text}</p>
             </div>
           ))}
@@ -458,21 +344,12 @@ export function StaffAmbassadorDetail({ id }: { id: string }) {
       <section>
         <h2 className="text-[17px] font-bold mb-2">Application Timeline</h2>
         <table className="obrc-table text-[12px]">
-          <thead>
-            <tr>
-              <th className="w-[140px]">Timestamp</th>
-              <th className="w-[190px]">Status</th>
-              <th className="w-[170px]">Actor</th>
-              <th>Note</th>
-            </tr>
-          </thead>
+          <thead><tr><th className="w-[140px]">Timestamp</th><th className="w-[190px]">Status</th><th className="w-[170px]">Actor</th><th>Note</th></tr></thead>
           <tbody>
             {app.timeline.map((t) => (
               <tr key={t.id}>
                 <td className="tabular-nums whitespace-nowrap">{t.timestamp}</td>
-                <td>
-                  <ApplicationStatusBadge status={t.status} />
-                </td>
+                <td><ApplicationStatusBadge status={t.status} /></td>
                 <td>{t.actor}</td>
                 <td>{t.note}</td>
               </tr>
