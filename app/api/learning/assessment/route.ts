@@ -24,11 +24,11 @@ export async function POST(request:Request){
  if(!questions?.length)return NextResponse.json({error:'This module does not have any assessment questions yet.'},{status:409});
  let correct=0;const feedback=questions.map(q=>{const expected=normalise(q.correct_answers);const supplied=normalise(b.answers[q.id]??[]);const isCorrect=expected.length===supplied.length&&expected.every((x:string,i:number)=>x===supplied[i]);if(isCorrect)correct++;return {questionId:q.id,question:q.question_text,correct:isCorrect,explanation:q.explanation,correctAnswers:q.correct_answers}});
  const score=Math.round((correct/questions.length)*10000)/100;const passed=score>=(course?.passing_score||70);
- const {data:attempt,error}=await supabase.from('learning_assessment_attempts').insert({enrollment_id:enrollment.id,module_id:module.id,answers:b.answers,score,passed}).select('id,score,passed,attempted_at').single();
+ const {data:attempt,error}=await admin.from('learning_assessment_attempts').insert({enrollment_id:enrollment.id,module_id:module.id,answers:b.answers,score,passed}).select('id,score,passed,attempted_at').single();
  if(error)return NextResponse.json({error:error.message},{status:400});
  if(passed){
-  const {data:lessonRows}=await supabase.from('learning_lessons').select('id').eq('module_id',module.id).eq('is_published',true);
-  for(const l of lessonRows||[]){await supabase.from('learning_progress').upsert({enrollment_id:enrollment.id,lesson_id:l.id,module_id:module.id,video_completed:true,summary_viewed:true,assessment_passed:true,updated_at:new Date().toISOString(),completed_at:new Date().toISOString()},{onConflict:'enrollment_id,lesson_id'})}
+  const {data:lessonRows}=await admin.from('learning_lessons').select('id').eq('module_id',module.id).eq('is_published',true);
+  for(const l of lessonRows||[]){await admin.from('learning_progress').upsert({enrollment_id:enrollment.id,lesson_id:l.id,module_id:module.id,video_completed:true,summary_viewed:true,assessment_passed:true,updated_at:new Date().toISOString(),completed_at:new Date().toISOString()},{onConflict:'enrollment_id,lesson_id'})}
  }
  return NextResponse.json({attempt,correct,total:questions.length,feedback,passed,nextModuleUnlocked:passed},{headers:{'Cache-Control':'no-store'}});
 }
