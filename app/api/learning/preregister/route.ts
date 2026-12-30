@@ -48,9 +48,10 @@ export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 });
-  const [{ data: registrations }, { data: enrollments }] = await Promise.all([
+  const [{ data: registrations }, { data: enrollments }, { data: certificates }] = await Promise.all([
     supabase.from('learning_preregistrations').select('id,course_id,status,created_at,learning_courses(id,slug,title,status,starts_at)').eq('user_id', user.id).order('created_at',{ascending:false}),
     supabase.from('learning_enrollments').select('id,course_id,status,enrolled_at,completed_at,learning_courses(id,slug,title,status,starts_at)').eq('user_id', user.id).order('enrolled_at',{ascending:false}),
+    supabase.from('learning_certificates').select('id,course_id,certificate_number,issued_at,learning_courses(title,slug)').eq('user_id',user.id).is('revoked_at',null).order('issued_at',{ascending:false}),
   ]);
-  return NextResponse.json({ registrations: registrations || [], enrollments: enrollments || [] }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json({ registrations: registrations || [], enrollments: enrollments || [], certificates: certificates || [] }, { headers: { 'Cache-Control': 'no-store' } });
 }
