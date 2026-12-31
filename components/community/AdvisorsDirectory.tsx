@@ -25,8 +25,8 @@ export function AdvisorsDirectory() {
   const showAdvisors = view === 'all' || view === 'honorary_advisor';
 
   return (
-    <div className="obrc-container py-6 space-y-6">
-      <div className="border-b border-[#D7DBE0] pb-3">
+    <div className="obrc-container obrc-directory space-y-8">
+      <div className="obrc-directory-hero">
         <h1 className="text-[24px] md:text-[26px] font-bold text-[#1A1A1A] leading-tight">
           Honorary Advisors and Presidents
         </h1>
@@ -81,7 +81,7 @@ export function AdvisorsDirectory() {
             <section aria-labelledby="presidents-heading" className="space-y-3">
               <h2
                 id="presidents-heading"
-                className="text-[18px] font-bold text-[#1A1A1A] border-b border-[#D7DBE0] pb-1.5"
+                className="obrc-directory-section-title"
               >
                 Presidents
               </h2>
