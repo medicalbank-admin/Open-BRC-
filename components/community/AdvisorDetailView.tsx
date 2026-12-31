@@ -43,6 +43,7 @@ export function AdvisorDetailView({ slug }: { slug: string }) {
 
   return (
     <div className="obrc-container obrc-person-detail py-8 max-w-[1040px]">
+      <div className="obrc-person-detail-overview">
       <PersonDetailHeader
         backHref="/advisors"
         backLabel="Back to Honorary Advisors and Presidents"
@@ -55,7 +56,7 @@ export function AdvisorDetailView({ slug }: { slug: string }) {
         isSample={person.isSample}
       />
 
-      <div className="obrc-person-detail-content">
+        <div className="obrc-person-detail-below">
         <section aria-labelledby="advisor-details-heading">
           <h2 id="advisor-details-heading" className="text-[17px] font-bold text-[#1A1A1A] mb-2">
             Appointment details
@@ -111,6 +112,11 @@ export function AdvisorDetailView({ slug }: { slug: string }) {
             </tbody>
           </table>
         </section>
+        </div>
+      </div>
+
+      <div className="obrc-person-detail-content">
+
 
         {person.bio && (
           <section aria-labelledby="advisor-bio-heading">
