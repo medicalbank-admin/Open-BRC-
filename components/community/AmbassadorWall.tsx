@@ -12,6 +12,7 @@ export function AmbassadorWall() {
   const [country, setCountry] = useState('all');
   const [institution, setInstitution] = useState('all');
   const [focusArea, setFocusArea] = useState('all');
+  const [category, setCategory] = useState('all');
 
   const allPublished = useMemo(() => listPublishedAmbassadors(ambassadors), [ambassadors]);
 
@@ -36,12 +37,12 @@ export function AmbassadorWall() {
         country,
         institution,
         focusArea,
-      }),
-    [ambassadors, q, country, institution, focusArea]
+      }).filter((a) => category === 'all' || (a.ambassadorType || 'research') === category),
+    [ambassadors, q, country, institution, focusArea, category]
   );
 
   const hasActiveFilters =
-    q.trim() !== '' || country !== 'all' || institution !== 'all' || focusArea !== 'all';
+    q.trim() !== '' || country !== 'all' || institution !== 'all' || focusArea !== 'all' || category !== 'all';
 
   return (
     <div className="obrc-container obrc-directory">
@@ -117,6 +118,10 @@ export function AmbassadorWall() {
           </div>
 
           <div>
+            <label htmlFor="amb-filter-category" className="block text-[12px] font-bold mb-1">Ambassador category</label>
+            <select id="amb-filter-category" value={category} onChange={(e) => setCategory(e.target.value)} className="obrc-select w-full h-[34px]"><option value="all">All categories</option><option value="student">Student Ambassador</option><option value="research">Research Ambassador</option><option value="regional">Regional Ambassador</option><option value="institutional">Institutional Ambassador</option></select>
+          </div>
+          <div>
             <label htmlFor="amb-filter-focus" className="block text-[12px] font-bold mb-1">
               Focus area
             </label>
@@ -149,6 +154,7 @@ export function AmbassadorWall() {
                 setCountry('all');
                 setInstitution('all');
                 setFocusArea('all');
+                setCategory('all');
               }}
               className="text-[#1A5FB4] hover:underline cursor-pointer"
             >
@@ -187,12 +193,8 @@ export function AmbassadorWall() {
               key={amb.id}
               href={`/ambassadors/${encodeURIComponent(amb.slug)}`}
               name={amb.displayName}
-              roleTitle={amb.title || 'OBRC Ambassador'}
-              institution={amb.institution}
+              roleTitle={amb.position || amb.title || 'OBRC Ambassador'}
               location={[amb.region, amb.country].filter(Boolean).join(', ')}
-              secondaryLine={
-                amb.focusAreas.length > 0 ? `Focus: ${amb.focusAreas.join(', ')}` : undefined
-              }
               photoUrl={amb.photoUrl}
               photoAlt={amb.photoAlt}
               inactive={!amb.active}
