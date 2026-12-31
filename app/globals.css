@@ -314,3 +314,57 @@ body {
   left: 8px;
   top: 8px;
 }
+
+
+/* OBRC institutional visual system — editorial, spacious and accessible */
+:root {
+  --obrc-forest: #173f35;
+  --obrc-forest-deep: #102f28;
+  --obrc-gold: #b08b4b;
+  --obrc-gold-soft: #e8dcc5;
+  --obrc-ivory: #faf9f5;
+  --obrc-ink: #20312d;
+  --obrc-muted: #66736e;
+  --obrc-line: #e3e7e2;
+  --obrc-surface: #ffffff;
+}
+body { color: var(--obrc-ink); }
+.obrc-staff-shell { background: var(--obrc-ivory); color: var(--obrc-ink); }
+.obrc-staff-header { background: rgba(255,255,255,.97); border-bottom: 1px solid var(--obrc-line); }
+.obrc-staff-brand { color: var(--obrc-forest); }
+.obrc-staff-brand-title { font-family: Georgia, 'Times New Roman', serif; letter-spacing: -.025em; }
+.obrc-staff-nav { gap: 5px; }
+.obrc-staff-nav a { color: var(--obrc-forest); padding: 9px 10px; font-size: 13px; font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; }
+.obrc-staff-nav a:hover { background: var(--obrc-ivory); text-decoration: none; }
+.obrc-staff-nav a[aria-current="page"] { color: var(--obrc-forest-deep); border-bottom-color: var(--obrc-gold); }
+.obrc-staff-shell .obrc-container { max-width: 1440px; }
+.obrc-staff-shell h1 { color: var(--obrc-forest); font-family: Georgia, 'Times New Roman', serif; font-weight: 600; letter-spacing: -.025em; font-size: clamp(26px, 3vw, 36px); line-height: 1.16; }
+.obrc-staff-shell h2 { color: var(--obrc-forest); font-family: Georgia, 'Times New Roman', serif; font-weight: 600; }
+.obrc-staff-shell .obrc-btn { border-color: var(--obrc-forest); color: var(--obrc-forest); padding: 9px 15px; font-size: 13px; transition: background .18s ease, color .18s ease, transform .18s ease; }
+.obrc-staff-shell .obrc-btn:hover:not(:disabled) { background: #edf2ee; }
+.obrc-staff-shell .obrc-btn-primary { background: var(--obrc-forest); color: white; border-color: var(--obrc-forest); }
+.obrc-staff-shell .obrc-btn-primary:hover:not(:disabled) { background: var(--obrc-forest-deep); color: white; }
+.obrc-staff-shell .obrc-btn-danger { color: #8b3030; border-color: #b77b75; }
+.obrc-staff-shell table.obrc-table { background: white; border-color: var(--obrc-line); font-size: 13px; }
+.obrc-staff-shell .obrc-table th { background: #f3f5f1; color: var(--obrc-forest); border-color: var(--obrc-line); font-size: 11px; letter-spacing: .045em; text-transform: uppercase; }
+.obrc-staff-shell .obrc-table td { border-color: var(--obrc-line); padding: 11px 12px; }
+.obrc-staff-shell input, .obrc-staff-shell select, .obrc-staff-shell textarea { border-color: #cbd4ce; background: white; min-height: 40px; }
+.obrc-staff-shell input:focus, .obrc-staff-shell select:focus, .obrc-staff-shell textarea:focus { border-color: var(--obrc-forest); outline-color: var(--obrc-gold); }
+.obrc-staff-footer { background: white; border-top: 1px solid var(--obrc-line); color: var(--obrc-muted); }
+.obrc-directory { max-width: 1360px; padding-top: 42px; padding-bottom: 64px; }
+.obrc-directory-hero { background: linear-gradient(115deg, #f7f6ef 0%, #fff 68%); border-left: 3px solid var(--obrc-gold); padding: clamp(22px, 4vw, 42px); }
+.obrc-directory-hero h1 { color: var(--obrc-forest); font-family: Georgia, 'Times New Roman', serif; font-size: clamp(30px, 4vw, 46px); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; }
+.obrc-directory-hero p { color: #52615b; font-size: 15px; line-height: 1.75; max-width: 78ch; }
+.obrc-directory-section-title { color: var(--obrc-forest); font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 600; padding-bottom: 12px; border-bottom: 1px solid var(--obrc-line); }
+.obrc-directory .obrc-btn-primary { background: var(--obrc-forest); border-color: var(--obrc-forest); }
+.obrc-directory [role="tablist"] { border-color: var(--obrc-line); gap: 8px; }
+.obrc-directory [role="tab"] { border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 12px 14px; color: var(--obrc-muted); }
+.obrc-directory [role="tab"][aria-selected="true"] { color: var(--obrc-forest); border-bottom-color: var(--obrc-gold); background: transparent; }
+@media (max-width: 900px) {
+ .obrc-staff-header .obrc-container { align-items: flex-start; }
+ .obrc-staff-nav { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 6px; }
+ .obrc-staff-nav a { flex: 0 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .obrc-staff-shell *, .obrc-directory * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
