@@ -39,10 +39,10 @@ export function PersonCard({
   return (
     <Link
       href={href}
-      className="group block border border-[#D7DBE0] bg-white p-3.5 hover:border-[#244B73] hover:bg-[#F7F8FA] focus:outline-2 focus:outline-[#FFBF47] no-underline text-[#1A1A1A]"
+      className="obrc-person-card group block bg-white border border-[#e3e7e2] hover:border-[#b08b4b] hover:shadow-[0_12px_28px_rgba(23,63,53,0.08)] focus:outline-2 focus:outline-[#b08b4b] no-underline text-[#20312d] transition-all duration-200"
     >
-      <div className="flex items-start gap-3.5">
-        <div className="w-[84px] h-[96px] border border-[#D7DBE0] bg-[#ECEFF3] flex items-center justify-center shrink-0 overflow-hidden">
+      <div className="flex items-stretch gap-4 min-h-[154px]">
+        <div className="w-[116px] min-h-[154px] bg-[#f1f2ec] flex items-center justify-center shrink-0 overflow-hidden">
           {photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -52,7 +52,7 @@ export function PersonCard({
             />
           ) : (
             <span
-              className="text-[20px] font-bold tracking-[0.04em] text-[#444444]"
+              className="text-[26px] font-semibold tracking-[0.04em] text-[#173f35]"
               aria-hidden="true"
             >
               {getInitials(name)}
@@ -60,11 +60,11 @@ export function PersonCard({
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="text-[15px] font-bold text-[#1A5FB4] group-hover:underline leading-snug">
+        <div className="min-w-0 flex-1 py-2 pr-3 space-y-2">
+          <div className="text-[18px] font-semibold text-[#173f35] group-hover:underline leading-snug">
             {name}
           </div>
-          <div className="text-[12px] font-semibold uppercase tracking-[0.03em] text-[#1A1A1A]">
+          <div className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#9a773e]">
             {roleTitle}
             {inactive && (
               <span className="ml-2 border border-[#666666] bg-[#F2F2F2] px-1 py-0.5 text-[10px] text-[#444444]">
@@ -77,8 +77,8 @@ export function PersonCard({
               </span>
             )}
           </div>
-          <div className="text-[13px] text-[#1A1A1A] leading-snug">{institution}</div>
-          <div className="text-[12px] text-[#555555]">{location}</div>
+          <div className="text-[13px] font-medium text-[#34443e] leading-snug">{institution}</div>
+          <div className="text-[12px] text-[#66736e]">{location}</div>
           {secondaryLine && (
             <div className="text-[12px] text-[#555555] truncate pt-0.5">
               {secondaryLine}
