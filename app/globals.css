@@ -432,3 +432,99 @@ body { color: var(--obrc-ink); }
   object-fit: cover;
   border-radius: 50% !important;
 }
+
+
+/* Public profile detail pages */
+.obrc-person-detail { max-width: 1040px; padding-top: 30px; padding-bottom: 64px; }
+.obrc-person-detail-header {
+  padding: 22px 26px 28px;
+  margin-bottom: 28px;
+  border: 1px solid var(--obrc-line);
+  border-radius: 20px;
+  background: linear-gradient(125deg, #f6f6ef 0%, #ffffff 64%);
+}
+.obrc-person-detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  color: var(--obrc-forest);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.obrc-person-detail-back:hover { text-decoration: underline; }
+.obrc-person-detail-identity { display: flex; align-items: center; gap: 26px; }
+.obrc-person-detail-portrait {
+  width: 164px;
+  height: 164px;
+  flex: 0 0 164px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 5px solid white;
+  outline: 1px solid #dce3d9;
+  background: #edf0e9;
+  box-shadow: 0 5px 18px rgba(23,63,53,.08);
+}
+.obrc-person-detail-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.obrc-person-detail-portrait span { color: var(--obrc-forest); font-size: 42px; font-weight: 650; }
+.obrc-person-detail-heading { min-width: 0; }
+.obrc-person-detail-labels { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-bottom: 10px; }
+.obrc-person-detail-role { color: #98763f; font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.obrc-person-detail-sample { border: 1px solid #e7d7b7; border-radius: 999px; padding: 3px 9px; color: #765a2d; background: #fbf7ee; font-size: 10px; font-weight: 700; }
+.obrc-person-detail-heading h1 { margin: 0; color: var(--obrc-forest); font-family: Georgia, 'Times New Roman', serif; font-size: clamp(26px, 4vw, 38px); font-weight: 600; line-height: 1.12; letter-spacing: -.025em; }
+.obrc-person-detail-institution { margin-top: 10px; color: #34443e; font-size: 15px; font-weight: 600; }
+.obrc-person-detail-location { margin-top: 4px; color: var(--obrc-muted); font-size: 13px; }
+.obrc-person-detail-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 860px; }
+.obrc-person-detail-content section {
+  min-width: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--obrc-line);
+  border-radius: 16px;
+  background: white;
+}
+.obrc-person-detail-content section h2 {
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--obrc-line);
+  color: var(--obrc-forest);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  font-weight: 600;
+}
+.obrc-person-detail-content section p { color: #45544e; font-size: 14px; line-height: 1.8; }
+.obrc-person-detail-content .obrc-table { border: 0; font-size: 13px; }
+.obrc-person-detail-content .obrc-table th,
+.obrc-person-detail-content .obrc-table td { padding: 11px 13px; border-color: #edf0eb; }
+.obrc-person-detail-content .obrc-table th { width: 190px; background: #f7f8f4; color: #52615b; font-weight: 650; }
+.obrc-person-detail-content .obrc-table td { color: #34443e; overflow-wrap: anywhere; }
+.obrc-person-detail-content a.obrc-link { color: var(--obrc-forest); font-weight: 650; }
+.obrc-person-detail-content section[aria-labelledby="advisor-recognition-note"],
+.obrc-person-detail-content section[aria-labelledby="about-role-heading"] {
+  border-left: 3px solid var(--obrc-gold);
+  background: #faf9f5;
+}
+.obrc-person-detail-content section[aria-labelledby="advisor-recognition-note"] h2,
+.obrc-person-detail-content section[aria-labelledby="about-role-heading"] h2 { font-size: 16px; }
+@media (max-width: 640px) {
+  .obrc-person-detail { padding-top: 18px; padding-bottom: 40px; }
+  .obrc-person-detail-header { padding: 18px 16px 22px; border-radius: 16px; }
+  .obrc-person-detail-back { margin-bottom: 18px; }
+  .obrc-person-detail-identity { flex-direction: column; align-items: center; gap: 17px; text-align: center; }
+  .obrc-person-detail-portrait { width: 132px; height: 132px; flex-basis: 132px; }
+  .obrc-person-detail-labels { justify-content: center; }
+  .obrc-person-detail-content { gap: 13px; }
+  .obrc-person-detail-content section { padding: 17px 14px; border-radius: 13px; }
+  .obrc-person-detail-content .obrc-table th,
+  .obrc-person-detail-content .obrc-table td { padding: 9px 8px; }
+  .obrc-person-detail-content .obrc-table th { width: 38%; }
+}
