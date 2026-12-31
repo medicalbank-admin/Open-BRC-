@@ -44,8 +44,8 @@ export function AmbassadorWall() {
     q.trim() !== '' || country !== 'all' || institution !== 'all' || focusArea !== 'all';
 
   return (
-    <div className="obrc-container py-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#D7DBE0] pb-3 mb-4">
+    <div className="obrc-container obrc-directory">
+      <div className="obrc-directory-hero flex flex-wrap items-center justify-between gap-5 mb-7">
         <div>
           <h1 className="text-[24px] md:text-[26px] font-bold text-[#1A1A1A] leading-tight">
             OBRC Ambassador Wall
