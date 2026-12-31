@@ -17,6 +17,17 @@ create table if not exists public.repository_moderation_events (
 
 alter table public.repository_moderation_events enable row level security;
 
+-- Remove the earlier editor-wide repository write permission. Editors may curate
+-- manuscripts, but only administrators may directly retract or delete repository rows.
+drop policy if exists "repository_staff_manage" on public.repository_records;
+create policy "repository_admin_manage" on public.repository_records
+for all to authenticated
+using (public.has_role(array['admin']))
+with check (public.has_role(array['admin']));
+
+create policy "repository_moderation_events_admin_read" on public.repository_moderation_events
+for select to authenticated using (public.has_role(array['admin']));
+
 create or replace function public.moderate_repository_record(
   p_record_id uuid,
   p_action text,
