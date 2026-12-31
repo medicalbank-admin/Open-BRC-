@@ -32,6 +32,43 @@ export async function POST(request: Request) {
   const auth = await authorizeAdmin();
   if ('response' in auth) return auth.response;
   const body = await request.json().catch(() => null);
+  if (body?.action === 'sync') {
+    if (!Array.isArray(body.records) || body.records.length > 500) {
+      return NextResponse.json({ error: 'A valid list of up to 500 local records is required.' }, { status: 400 });
+    }
+    const rows = body.records
+      .filter((record: any) =>
+        record && record.status === 'published' &&
+        typeof record.obrcId === 'string' && record.obrcId.trim() &&
+        typeof record.title === 'string' && record.title.trim() &&
+        ['protocol', 'manuscript', 'journal_publication'].includes(record.state)
+      )
+      .map((record: any) => ({
+        obrc_id: record.obrcId.trim(),
+        title: record.title.trim().slice(0, 1000),
+        abstract: Array.isArray(record.plainAbstract)
+          ? record.plainAbstract.join('\\n')
+          : typeof record.abstract === 'string' ? record.abstract : null,
+        record_type: record.state,
+        doi: typeof record.doi === 'string' && record.doi.trim() ? record.doi.trim() : null,
+        license: typeof record.licence === 'string' ? record.licence : null,
+        is_public: true,
+        published_at: record.publishedAt || record.depositedAt || new Date().toISOString().slice(0, 10),
+        metadata: { ...record, status: 'published', repositoryStatus: 'published' },
+      }));
+    if (rows.length === 0) return NextResponse.json({ error: 'No published local records were eligible to sync.' }, { status: 400 });
+    try {
+      const admin = createAdminClient();
+      const { data, error } = await admin.from('repository_records')
+        .upsert(rows, { onConflict: 'obrc_id', ignoreDuplicates: true })
+        .select('obrc_id');
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ success: true, synced: data?.length || 0, checked: rows.length });
+    } catch (error) {
+      return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to sync local records.' }, { status: 500 });
+    }
+  }
+
   if (!body || typeof body.recordId !== 'string' || !['retract', 'delete'].includes(body.action)) {
     return NextResponse.json({ error: 'A valid record and moderation action are required.' }, { status: 400 });
   }
