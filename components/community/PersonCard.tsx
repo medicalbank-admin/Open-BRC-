@@ -2,9 +2,9 @@ import Link from 'next/link';
 
 function getInitials(name: string): string {
   const parts = name
-    .replace(/^(Dr\.|Prof\.|Mr\.|Ms\.|Mrs\.)\s+/i, '')
+    .replace(/^(Dr\\.|Prof\\.|Mr\\.|Ms\\.|Mrs\\.)\\s+/i, '')
     .trim()
-    .split(/\s+/)
+    .split(/\\s+/)
     .filter(Boolean);
   if (parts.length === 0) return 'OB';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -39,52 +39,52 @@ export function PersonCard({
   return (
     <Link
       href={href}
-      className="obrc-person-card group block bg-white border border-[#e3e7e2] hover:border-[#b08b4b] hover:shadow-[0_12px_28px_rgba(23,63,53,0.08)] focus:outline-2 focus:outline-[#b08b4b] no-underline text-[#20312d] transition-all duration-200"
+      className="obrc-person-card group flex h-full flex-col items-center rounded-[22px] border border-[#e3e7e2] bg-white px-5 py-7 text-center text-[#20312d] no-underline transition-all duration-200 hover:-translate-y-1 hover:border-[#b08b4b] hover:shadow-[0_14px_32px_rgba(23,63,53,0.09)] focus:outline-2 focus:outline-offset-2 focus:outline-[#b08b4b]"
     >
-      <div className="flex items-stretch gap-4 min-h-[154px]">
-        <div className="w-[116px] min-h-[154px] bg-[#f1f2ec] flex items-center justify-center shrink-0 overflow-hidden">
-          {photoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={photoUrl}
-              alt={photoAlt || `Portrait of ${name}`}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span
-              className="text-[26px] font-semibold tracking-[0.04em] text-[#173f35]"
-              aria-hidden="true"
-            >
-              {getInitials(name)}
+      <div className="mb-5 flex h-[138px] w-[138px] shrink-0 items-center justify-center overflow-hidden rounded-full border-[5px] border-[#f2f3ed] bg-[#edf0e9] shadow-[0_0_0_1px_#dce3d9]">
+        {photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={photoUrl}
+            alt={photoAlt || `Portrait of ${name}`}
+            className="h-full w-full rounded-full object-cover"
+          />
+        ) : (
+          <span
+            className="text-[32px] font-semibold tracking-[0.04em] text-[#173f35]"
+            aria-hidden="true"
+          >
+            {getInitials(name)}
+          </span>
+        )}
+      </div>
+
+      <div className="flex w-full flex-1 flex-col items-center">
+        <div className="text-[18px] font-semibold leading-snug text-[#173f35] group-hover:underline">
+          {name}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.13em] text-[#9a773e]">
+          <span>{roleTitle}</span>
+          {inactive && (
+            <span className="rounded-full border border-[#d5d8d2] bg-[#f4f5f1] px-2 py-1 text-[9px] tracking-[0.08em] text-[#555f59]">
+              Inactive
+            </span>
+          )}
+          {isSample && (
+            <span className="rounded-full border border-[#e7d7b7] bg-[#fbf7ee] px-2 py-1 text-[9px] tracking-[0.08em] text-[#765a2d]">
+              Sample
             </span>
           )}
         </div>
-
-        <div className="min-w-0 flex-1 py-2 pr-3 space-y-2">
-          <div className="text-[18px] font-semibold text-[#173f35] group-hover:underline leading-snug">
-            {name}
-          </div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#9a773e]">
-            {roleTitle}
-            {inactive && (
-              <span className="ml-2 border border-[#666666] bg-[#F2F2F2] px-1 py-0.5 text-[10px] text-[#444444]">
-                Inactive
-              </span>
-            )}
-            {isSample && (
-              <span className="ml-2 border border-[#8A5A00] bg-[#FFF8E6] px-1 py-0.5 text-[10px] text-[#6B4600]">
-                Sample
-              </span>
-            )}
-          </div>
-          <div className="text-[13px] font-medium text-[#34443e] leading-snug">{institution}</div>
-          <div className="text-[12px] text-[#66736e]">{location}</div>
-          {secondaryLine && (
-            <div className="text-[12px] text-[#555555] truncate pt-0.5">
-              {secondaryLine}
-            </div>
-          )}
+        <div className="mt-3 text-[13px] font-medium leading-snug text-[#34443e]">
+          {institution}
         </div>
+        <div className="mt-1.5 text-[12px] text-[#66736e]">{location}</div>
+        {secondaryLine && (
+          <div className="mt-3 border-t border-[#edf0eb] pt-3 text-[12px] leading-relaxed text-[#66736e]">
+            {secondaryLine}
+          </div>
+        )}
       </div>
     </Link>
   );
