@@ -400,3 +400,12 @@ body { color: var(--obrc-ink); }
  .obrc-person-card .w-\[116px\] { width: 104px; }
  .obrc-staff-shell .obrc-container > .border-b:first-child { padding: 20px 17px; }
 }
+
+
+.obrc-dashboard-hero { padding: 26px 30px; background: linear-gradient(110deg, #f2f4ed 0%, #fff 75%); border-left: 3px solid var(--obrc-gold); }
+.obrc-dashboard-hero p { color: var(--obrc-muted); line-height: 1.65; margin-top: 8px; }
+.obrc-dashboard section { background: white; border: 1px solid var(--obrc-line); padding: 20px; }
+.obrc-dashboard section h2 { padding-bottom: 12px; border-bottom: 1px solid var(--obrc-line); }
+.obrc-dashboard .obrc-table th { white-space: nowrap; }
+.obrc-dashboard .obrc-table td { padding-top: 12px; padding-bottom: 12px; }
+@media (max-width: 640px) { .obrc-dashboard-hero { padding: 20px 17px; } .obrc-dashboard section { padding: 15px; } }
