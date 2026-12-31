@@ -511,7 +511,7 @@ export function AdminDashboard({ defaultTab = 'overview' }: { defaultTab?: Admin
                         >
                           Workflow
                         </button>
-                        {rec.status !== 'withdrawn' && (
+                        {rec.status !== 'withdrawn' && rec.status !== 'published' && (
                           <button
                             type="button"
                             onClick={() => handleWithdraw(rec)}
