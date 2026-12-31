@@ -209,7 +209,7 @@ function WizardInner({
         <SubmissionStepIndicator
           currentStep={7}
           onSelectStep={() => {}}
-          maxReachedStep={7}
+          maxReachedStep={0}
         />
         <div className="border border-[#244B73] bg-[#F7F8FA] p-6 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
