@@ -718,7 +718,8 @@ export interface Ambassador {
   ambassadorId: string; // OBRC-AMB-YYYY-NNNN
   status: 'Active Ambassador' | 'Inactive';
   displayName: string;
-  title: string; // "OBRC Ambassador"
+  title: string; // Ambassador programme label
+  ambassadorType?: 'student' | 'research' | 'regional' | 'institutional';
   institution: string;
   department?: string;
   position?: string;
@@ -813,7 +814,8 @@ export interface AmbassadorApplication {
   fullName: string;
   email: string;
   affiliation: string;
-  position: string;
+  position: string; // Professional designation
+  ambassadorType?: 'student' | 'research' | 'regional' | 'institutional';
   country: string;
   region?: string;
   orcid?: string;
