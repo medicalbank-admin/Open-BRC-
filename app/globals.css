@@ -585,3 +585,30 @@ body { color: var(--obrc-ink); }
   .obrc-person-detail-overview .obrc-person-detail-labels { justify-content: flex-start; }
   .obrc-person-detail-overview .obrc-person-detail-heading h1 { font-size: 23px; }
 }
+
+.obrc-person-detail-below { max-width: none; }
+.obrc-person-detail-below section {
+  min-width: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--obrc-line);
+  border-radius: 16px;
+  background: white;
+}
+.obrc-person-detail-below section h2 {
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--obrc-line);
+  color: var(--obrc-forest);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  font-weight: 600;
+}
+.obrc-person-detail-below section p { color: #45544e; font-size: 14px; line-height: 1.8; }
+.obrc-person-detail-below section[aria-labelledby="advisor-recognition-note"],
+.obrc-person-detail-below section[aria-labelledby="about-role-heading"] {
+  border-left: 3px solid var(--obrc-gold);
+  background: #faf9f5;
+}
+.obrc-person-detail-below section[aria-labelledby="advisor-recognition-note"] h2,
+.obrc-person-detail-below section[aria-labelledby="about-role-heading"] h2 { font-size: 16px; }
+@media (max-width: 640px) { .obrc-person-detail-below section { padding: 17px 14px; } }
