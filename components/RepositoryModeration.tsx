@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useApp } from './AppContext';
 
 type RepositoryRecord = {
   id: string;
@@ -18,6 +19,8 @@ type RepositoryRecord = {
 type ActionState = { record: RepositoryRecord; action: 'retract' | 'delete' } | null;
 
 export function RepositoryModeration() {
+  const { records: localRecords } = useApp();
+  const [syncing, setSyncing] = useState(false);
   const [records, setRecords] = useState<RepositoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -42,6 +45,31 @@ export function RepositoryModeration() {
   }, []);
 
   useEffect(() => { void loadRecords(); }, [loadRecords]);
+
+  const syncLocalRecords = async () => {
+    const published = localRecords.filter((record) => record.status === 'published');
+    if (published.length === 0) {
+      setError('There are no published local records available to sync.');
+      return;
+    }
+    setSyncing(true);
+    setError('');
+    try {
+      const response = await fetch('/api/staff/repository-records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sync', records: published }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to sync local records.');
+      await loadRecords();
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sync local records.');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const beginAction = (record: RepositoryRecord, action: 'retract' | 'delete') => {
     setReason('');
@@ -92,9 +120,14 @@ export function RepositoryModeration() {
             Manage records stored in Supabase. Retraction removes public access; permanent deletion removes the repository record.
           </p>
         </div>
-        <button type="button" onClick={() => void loadRecords()} disabled={loading} className="obrc-btn obrc-btn-sm">
-          {loading ? 'Refreshing…' : 'Refresh records'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => void syncLocalRecords()} disabled={syncing || loading} className="obrc-btn obrc-btn-sm">
+            {syncing ? 'Syncing…' : 'Sync published local records (' + localRecords.filter((record) => record.status === 'published').length + ')'}
+          </button>
+          <button type="button" onClick={() => void loadRecords()} disabled={loading || syncing} className="obrc-btn obrc-btn-sm">
+            {loading ? 'Refreshing…' : 'Refresh records'}
+          </button>
+        </div>
       </div>
 
       {error && !actionState && (
