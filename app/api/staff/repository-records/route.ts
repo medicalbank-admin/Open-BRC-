@@ -36,10 +36,16 @@ export async function POST(request: Request) {
     if (!Array.isArray(body.records) || body.records.length > 500) {
       return NextResponse.json({ error: 'A valid list of up to 500 local records is required.' }, { status: 400 });
     }
+    const admin = createAdminClient();
+    const { data: moderationEvents, error: moderationError } = await admin
+      .from('repository_moderation_events').select('obrc_id');
+    if (moderationError) return NextResponse.json({ error: moderationError.message }, { status: 400 });
+    const blockedIds = new Set((moderationEvents || []).map((event: any) => event.obrc_id));
     const rows = body.records
       .filter((record: any) =>
         record && record.status === 'published' &&
         typeof record.obrcId === 'string' && record.obrcId.trim() &&
+        !blockedIds.has(record.obrcId.trim()) &&
         typeof record.title === 'string' && record.title.trim() &&
         ['protocol', 'manuscript', 'journal_publication'].includes(record.state)
       )
@@ -56,9 +62,8 @@ export async function POST(request: Request) {
         published_at: record.publishedAt || record.depositedAt || new Date().toISOString().slice(0, 10),
         metadata: { ...record, status: 'published', repositoryStatus: 'published' },
       }));
-    if (rows.length === 0) return NextResponse.json({ error: 'No published local records were eligible to sync.' }, { status: 400 });
+    if (rows.length === 0) return NextResponse.json({ success: true, synced: 0, checked: body.records.length, message: 'No new published records were eligible to sync. Previously moderated records remain blocked.' });
     try {
-      const admin = createAdminClient();
       const { data, error } = await admin.from('repository_records')
         .upsert(rows, { onConflict: 'obrc_id', ignoreDuplicates: true })
         .select('obrc_id');
