@@ -42,7 +42,7 @@ export function AdvisorDetailView({ slug }: { slug: string }) {
   const roleTitle = person.roleType === 'president' ? 'President' : 'Honorary Advisor';
 
   return (
-    <div className="obrc-container py-6 max-w-[920px]">
+    <div className="obrc-container obrc-person-detail py-8 max-w-[1040px]">
       <PersonDetailHeader
         backHref="/advisors"
         backLabel="Back to Honorary Advisors and Presidents"
@@ -55,7 +55,7 @@ export function AdvisorDetailView({ slug }: { slug: string }) {
         isSample={person.isSample}
       />
 
-      <div className="space-y-6 max-w-[72ch]">
+      <div className="obrc-person-detail-content">
         <section aria-labelledby="advisor-details-heading">
           <h2 id="advisor-details-heading" className="text-[17px] font-bold text-[#1A1A1A] mb-2">
             Appointment details
