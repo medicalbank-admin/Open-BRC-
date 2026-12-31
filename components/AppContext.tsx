@@ -313,6 +313,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // Merge authoritative Supabase repository deposits into the browser's legacy
+  // record cache. Retracted IDs are removed so an old local copy cannot remain public.
+  useEffect(() => {
+    if (!hydrated) return;
+    let active = true;
+    const syncRepositoryRecords = async () => {
+      try {
+        const response = await fetch('/api/repository/records', { cache: 'no-store' });
+        if (!response.ok) return;
+        const payload = await response.json();
+        if (!active) return;
+        const hiddenIds = new Set<string>(Array.isArray(payload.retractedIds) ? payload.retractedIds : []);
+        const published = Array.isArray(payload.records) ? payload.records as ObrcRecord[] : [];
+        setRecords((current) => {
+          const merged = new Map<string, ObrcRecord>();
+          for (const record of current) {
+            if (!hiddenIds.has(record.obrcId)) merged.set(record.obrcId, record);
+          }
+          for (const record of published) {
+            if (record && typeof record.obrcId === 'string') merged.set(record.obrcId, record);
+          }
+          return Array.from(merged.values());
+        });
+      } catch (error) {
+        console.error('Unable to sync public repository records:', error);
+      }
+    };
+    void syncRepositoryRecords();
+    return () => { active = false; };
+  }, [hydrated]);
+
   useEffect(() => {
     let active = true;
     const supabase = createSupabaseClient();
