@@ -3,9 +3,9 @@ import { RoleStatusBadge } from './ApplicationStatusBadge';
 
 function getInitials(name: string): string {
   const parts = name
-    .replace(/^(Dr\\.|Prof\\.|Mr\\.|Ms\\.|Mrs\\.)\\s+/i, '')
+    .replace(/^(Dr\.|Prof\.|Mr\.|Ms\.|Mrs\.)\s+/i, '')
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .filter(Boolean);
   if (parts.length === 0) return 'OB';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
