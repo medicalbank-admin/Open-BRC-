@@ -52,7 +52,7 @@ export function AmbassadorDetailView({ slug }: { slug: string }) {
         isSample={amb.isSample}
       />
 
-        <div className="obrc-person-detail-below">
+        <div className="obrc-person-detail-content">
         <section aria-labelledby="amb-details-heading">
           <h2 id="amb-details-heading" className="text-[17px] font-bold text-[#1A1A1A] mb-2">
             Profile details
@@ -140,7 +140,7 @@ export function AmbassadorDetailView({ slug }: { slug: string }) {
         </div>
       </div>
 
-      <div className="obrc-person-detail-content">
+      <div className="obrc-person-detail-below">
 
 
         {amb.bio && (
