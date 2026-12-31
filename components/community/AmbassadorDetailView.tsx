@@ -36,7 +36,7 @@ export function AmbassadorDetailView({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="obrc-container py-6 max-w-[920px]">
+    <div className="obrc-container obrc-person-detail py-8 max-w-[1040px]">
       <PersonDetailHeader
         backHref="/ambassadors"
         backLabel="Back to Ambassador Wall"
@@ -51,7 +51,7 @@ export function AmbassadorDetailView({ slug }: { slug: string }) {
         isSample={amb.isSample}
       />
 
-      <div className="space-y-6 max-w-[72ch]">
+      <div className="obrc-person-detail-content">
         <section aria-labelledby="amb-details-heading">
           <h2 id="amb-details-heading" className="text-[17px] font-bold text-[#1A1A1A] mb-2">
             Profile details
