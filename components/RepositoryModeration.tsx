@@ -24,6 +24,7 @@ export function RepositoryModeration() {
   const [records, setRecords] = useState<RepositoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [actionState, setActionState] = useState<ActionState>(null);
   const [reason, setReason] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -63,6 +64,7 @@ export function RepositoryModeration() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'Unable to sync local records.');
       await loadRecords();
+      setNotice('Synced ' + (payload.synced || 0) + ' new published records. Previously moderated records were not re-imported.');
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sync local records.');
@@ -104,6 +106,7 @@ export function RepositoryModeration() {
       if (!response.ok) throw new Error(payload.error || 'The repository action could not be completed.');
       setActionState(null);
       await loadRecords();
+      setNotice(actionState.action === 'retract' ? actionState.record.obrc_id + ' has been retracted from the public repository.' : actionState.record.obrc_id + ' has been permanently deleted from the repository.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The repository action could not be completed.');
     } finally {
@@ -130,6 +133,7 @@ export function RepositoryModeration() {
         </div>
       </div>
 
+      {notice && !actionState && <p role="status" className="mb-3 text-[13px] text-[#24633D]">{notice}</p>}
       {error && !actionState && (
         <p role="alert" className="mb-3 text-[13px] text-[#9B2525]">{error}</p>
       )}
