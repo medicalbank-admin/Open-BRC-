@@ -26,6 +26,7 @@ interface AmbFormState {
   displayName: string;
   slug: string;
   title: string;
+  ambassadorType: 'student' | 'research' | 'regional' | 'institutional';
   institution: string;
   department: string;
   position: string;
@@ -53,6 +54,7 @@ function toFormState(a: Ambassador): AmbFormState {
     displayName: a.displayName,
     slug: a.slug,
     title: a.title || 'OBRC Ambassador',
+    ambassadorType: a.ambassadorType || 'research',
     institution: a.institution,
     department: a.department || '',
     position: a.position || '',
@@ -150,7 +152,7 @@ export function StaffAmbassadorWallManager() {
     if (!target) { setFormError('Ambassador record not found.'); return; }
     const merged: Ambassador = {
       ...target, displayName: editing.displayName.trim(), slug: slugify(editing.slug || editing.displayName),
-      title: editing.title.trim() || 'OBRC Ambassador', institution: editing.institution.trim(),
+      title: editing.title.trim() || 'OBRC Ambassador', ambassadorType: editing.ambassadorType, institution: editing.institution.trim(),
       department: editing.department.trim() || undefined, position: editing.position.trim() || undefined,
       country: editing.country.trim(), region: editing.region.trim() || undefined,
       languages: editing.languages.split(',').map(s=>s.trim()).filter(Boolean),
@@ -333,6 +335,10 @@ export function StaffAmbassadorWallManager() {
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
                 className="obrc-input w-full bg-white"
               />
+            </div>
+            <div>
+              <label htmlFor="aw-category" className="block font-bold mb-1">Ambassador category *</label>
+              <select id="aw-category" value={editing.ambassadorType} onChange={(e) => setEditing({ ...editing, ambassadorType: e.target.value as AmbFormState['ambassadorType'] })} className="obrc-select w-full bg-white"><option value="student">Student Ambassador</option><option value="research">Research Ambassador</option><option value="regional">Regional Ambassador</option><option value="institutional">Institutional Ambassador</option></select>
             </div>
             <div>
               <label htmlFor="aw-inst" className="block font-bold mb-1">
@@ -631,6 +637,8 @@ export function StaffAmbassadorWallManager() {
                 <th className="w-[54px]">Photo</th>
                 <th>Name</th>
                 <th>Slug</th>
+                <th>Category</th>
+                <th>Professional designation</th>
                 <th>Institution</th>
                 <th>Country / Region</th>
                 <th>Published</th>
@@ -666,6 +674,8 @@ export function StaffAmbassadorWallManager() {
                   <td>
                     <code className="text-[11px]">{a.slug}</code>
                   </td>
+                  <td>{({student:'Student Ambassador',research:'Research Ambassador',regional:'Regional Ambassador',institutional:'Institutional Ambassador'} as const)[a.ambassadorType || 'research']}</td>
+                  <td>{a.position || '—'}</td>
                   <td>{a.institution}</td>
                   <td>
                     <div>{a.country}</div>
