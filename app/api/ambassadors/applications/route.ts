@@ -15,6 +15,9 @@ export async function POST(request:Request){
  try{
   const body=await request.json();const data=body.data;
   if(!data||typeof data.fullName!=='string'||!data.fullName.trim())return NextResponse.json({error:'Full name is required.'},{status:400});
+  if(typeof data.position!=='string'||!data.position.trim())return NextResponse.json({error:'Professional designation is required.'},{status:400});
+  if(typeof data.region!=='string'||!data.region.trim())return NextResponse.json({error:'Region or city is required.'},{status:400});
+  if(!['student','research','regional','institutional'].includes(data.ambassadorType))return NextResponse.json({error:'Select a valid ambassador category.'},{status:400});
   const submitNow=Boolean(body.submitNow);
   const existingId=typeof body.existingId==='string'?body.existingId:null;
   let existing:any=null;
