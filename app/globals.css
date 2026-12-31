@@ -368,3 +368,35 @@ body { color: var(--obrc-ink); }
 @media (prefers-reduced-motion: reduce) {
  .obrc-staff-shell *, .obrc-directory * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Staff work surfaces and application queues */
+.obrc-staff-shell .obrc-container { padding-top: 30px; padding-bottom: 42px; }
+.obrc-staff-shell .obrc-container > .border-b:first-child { border: 0; padding: 24px 28px; margin: 0 0 26px; background: linear-gradient(110deg, #f4f5ee 0%, #fff 72%); border-left: 3px solid var(--obrc-gold); }
+.obrc-staff-shell .obrc-container > .border-b:first-child p { color: var(--obrc-muted); font-size: 14px; line-height: 1.65; margin-top: 8px; }
+.obrc-staff-shell .obrc-container section { min-width: 0; }
+.obrc-staff-shell .obrc-container section > h2 { font-size: 21px; margin-bottom: 14px; }
+.obrc-staff-shell .obrc-container .bg-white.border,
+.obrc-staff-shell .obrc-container .border.bg-white { border-color: var(--obrc-line); box-shadow: 0 4px 18px rgba(23,63,53,.035); }
+.obrc-staff-shell .obrc-container .bg-\[\#F7F8FA\] { background: #f5f6f1; }
+.obrc-staff-shell .obrc-container .border-\[\#D7DBE0\] { border-color: var(--obrc-line); }
+.obrc-staff-shell .obrc-container label { color: #34443e; font-weight: 650; }
+.obrc-staff-shell .obrc-container .text-\[\#555555\] { color: var(--obrc-muted); }
+.obrc-staff-shell .obrc-container a.obrc-link { color: var(--obrc-forest); font-weight: 600; }
+.obrc-staff-shell .obrc-container [role="tablist"] { gap: 6px; }
+.obrc-staff-shell .obrc-container [role="tab"] { padding: 11px 15px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--obrc-muted); }
+.obrc-staff-shell .obrc-container [role="tab"][aria-selected="true"] { color: var(--obrc-forest); border-bottom-color: var(--obrc-gold); background: transparent; }
+.obrc-staff-shell .obrc-container .overflow-x-auto { scrollbar-color: #b7c4bb #f1f3ef; }
+.obrc-staff-shell .obrc-container .obrc-table tbody tr:hover { background: #fbfcf9; }
+.obrc-staff-shell .obrc-container .obrc-table td a { color: var(--obrc-forest); font-weight: 600; }
+.obrc-staff-shell .obrc-container button:not(.obrc-btn) { transition: background .15s ease, color .15s ease; }
+.obrc-staff-shell .obrc-container button:disabled { cursor: not-allowed; opacity: .55; }
+.obrc-staff-shell .obrc-container .text-\[\#1A5FB4\] { color: var(--obrc-forest); }
+.obrc-staff-shell .obrc-container .border-l-\[3px\] { border-left-color: var(--obrc-gold); }
+@media (max-width: 640px) {
+ .obrc-directory { padding-top: 22px; padding-bottom: 40px; }
+ .obrc-directory-hero { padding: 22px 18px; }
+ .obrc-person-card .min-h-\[154px\] { min-height: 142px; }
+ .obrc-person-card .w-\[116px\] { width: 104px; }
+ .obrc-staff-shell .obrc-container > .border-b:first-child { padding: 20px 17px; }
+}
