@@ -15,7 +15,7 @@ interface PersonCardProps {
   href: string;
   name: string;
   roleTitle: string;
-  institution: string;
+  institution?: string;
   location: string;
   secondaryLine?: string;
   photoUrl?: string;
