@@ -52,8 +52,8 @@ export function StaffConsoleOverview() {
   if (!overview) return null;
 
   return (
-    <div className="obrc-container py-6 space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#D7DBE0] pb-3">
+    <div className="obrc-container obrc-dashboard space-y-7">
+      <div className="obrc-dashboard-hero flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[24px] md:text-[26px] font-bold text-[#1A1A1A]">
             OBRC Staff Console — Overview
