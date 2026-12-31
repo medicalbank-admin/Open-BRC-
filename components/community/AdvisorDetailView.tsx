@@ -56,7 +56,7 @@ export function AdvisorDetailView({ slug }: { slug: string }) {
         isSample={person.isSample}
       />
 
-        <div className="obrc-person-detail-below">
+        <div className="obrc-person-detail-content">
         <section aria-labelledby="advisor-details-heading">
           <h2 id="advisor-details-heading" className="text-[17px] font-bold text-[#1A1A1A] mb-2">
             Appointment details
@@ -115,7 +115,7 @@ export function AdvisorDetailView({ slug }: { slug: string }) {
         </div>
       </div>
 
-      <div className="obrc-person-detail-content">
+      <div className="obrc-person-detail-below">
 
 
         {person.bio && (
