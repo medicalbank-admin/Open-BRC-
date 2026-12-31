@@ -63,7 +63,7 @@ function WizardInner({
   const allChecksPass = checklist.every((item) => item.complete);
   const totalWordCount = useMemo(() => getSubmissionWordCount(draft), [draft]);
 
-  const persistDraft = async (next: Submission, toast = false) => {
+  const persistDraft = async (next: Submission, toast = false): Promise<boolean> => {
     setDraft(next);
     saveSubmissionDraft(next.submissionId, next);
     setSaving(true);
@@ -80,8 +80,10 @@ function WizardInner({
       saveSubmissionDraft(saved.submissionId, saved);
       setBackendReady(true);
       if (toast) showNotice('Draft saved securely to your OBRC account.');
+      return true;
     } catch (error) {
       showNotice(error instanceof Error ? error.message : 'Secure draft save failed.');
+      return false;
     } finally { setSaving(false); }
   };
 
@@ -115,9 +117,8 @@ function WizardInner({
     setHighlightInput('');
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     setStepError(null);
-    persistDraft(draft, false);
     if (step === 1) {
       if (draft.title.trim().length < 10) {
         setStepError('Enter a manuscript title of at least 10 characters.');
@@ -158,13 +159,17 @@ function WizardInner({
         return;
       }
     }
+    const saved = await persistDraft(draft, false);
+    if (!saved) {
+      setStepError('Your changes could not be saved. Please check your connection and try again.');
+      return;
+    }
     setStep((s) => Math.min(6, s + 1));
     window.scrollTo({ top: 0 });
   };
 
   const handleFinalSubmit = async () => {
     setStepError(null);
-    persistDraft(draft, false);
     if (!allChecksPass) {
       setStepError('Complete all required items in the checklist above before submitting.');
       return;
@@ -1162,7 +1167,7 @@ function WizardInner({
                 onClick={handleFinalSubmit}
                 className="obrc-btn obrc-btn-primary"
               >
-                Submit Manuscript
+                {saving ? 'Submitting…' : 'Submit Manuscript'}
               </button>
             )}
           </div>
