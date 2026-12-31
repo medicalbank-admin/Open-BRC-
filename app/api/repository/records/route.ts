@@ -9,9 +9,9 @@ export async function GET() {
         .select('id, obrc_id, title, abstract, record_type, doi, license, published_at, metadata')
         .eq('is_public', true)
         .order('published_at', { ascending: false }),
-      admin.from('repository_records')
+      admin.from('repository_moderation_events')
         .select('obrc_id')
-        .not('retracted_at', 'is', null),
+        .in('action', ['retracted', 'permanently_deleted']),
     ]);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     if (retractedError) return NextResponse.json({ error: retractedError.message }, { status: 400 });
@@ -39,7 +39,7 @@ export async function GET() {
     });
 
     return NextResponse.json(
-      { records, retractedIds: (retracted || []).map((row: any) => row.obrc_id) },
+      { records, retractedIds: [...new Set((retracted || []).map((row: any) => row.obrc_id))] },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
