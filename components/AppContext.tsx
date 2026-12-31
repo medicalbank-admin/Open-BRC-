@@ -103,7 +103,7 @@ function mapAmbassadorProfileRow(row: any): Ambassador {
   return {
     id: row.id, slug: row.slug, userId: row.applicant_id || '', ambassadorId: row.ambassador_code,
     status: row.active ? 'Active Ambassador' : 'Inactive', displayName: row.display_name,
-    title: row.title || 'OBRC Ambassador', institution: row.institution || '',
+    title: row.title || 'OBRC Ambassador', ambassadorType: row.ambassador_type || 'research', institution: row.institution || '',
     department: row.department || undefined, position: row.position || undefined,
     country: row.country || '', region: row.region || undefined, languages: row.languages || [],
     focusAreas: row.focus_areas || [], photoUrl: row.photo_url || undefined,
