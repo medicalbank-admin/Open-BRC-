@@ -148,6 +148,9 @@ export function AdminAmbassadorTable({
             <th className="w-[155px]">Application ID</th>
             <th>Applicant</th>
             <th>Institution</th>
+            <th>Professional designation</th>
+            <th>Ambassador category</th>
+            <th>Region</th>
             <th>Proposed Region / Scope</th>
             <th>Status</th>
             <th>Submitted</th>
@@ -184,6 +187,9 @@ export function AdminAmbassadorTable({
                 <div className="text-[#555555]">{app.country}</div>
               </td>
               <td>{app.affiliation}</td>
+              <td>{app.position}</td>
+              <td>{({student:'Student Ambassador',research:'Research Ambassador',regional:'Regional Ambassador',institutional:'Institutional Ambassador'} as const)[app.ambassadorType || 'research']}</td>
+              <td>{app.region || '—'}</td>
               <td>{app.proposedScope}</td>
               <td>
                 <ApplicationStatusBadge status={app.status} />
