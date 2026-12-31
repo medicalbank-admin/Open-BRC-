@@ -52,6 +52,7 @@ export function AmbassadorApplicationForm() {
   const [fullName, setFullName] = useState('');
   const [affiliation, setAffiliation] = useState('');
   const [position, setPosition] = useState('');
+  const [ambassadorType, setAmbassadorType] = useState<'student' | 'research' | 'regional' | 'institutional'>('research');
   const [country, setCountry] = useState('');
   const [region, setRegion] = useState('');
   const [orcid, setOrcid] = useState('');
@@ -97,6 +98,7 @@ export function AmbassadorApplicationForm() {
       setFullName(existingDraft.fullName);
       setAffiliation(existingDraft.affiliation);
       setPosition(existingDraft.position);
+      setAmbassadorType(existingDraft.ambassadorType || 'research');
       setCountry(existingDraft.country);
       setRegion(existingDraft.region || '');
       setOrcid(existingDraft.orcid || '');
@@ -165,6 +167,7 @@ export function AmbassadorApplicationForm() {
       email: user.email,
       affiliation: affiliation.trim(),
       position: position.trim(),
+      ambassadorType,
       country: country.trim(),
       region: region.trim() || undefined,
       orcid: orcid.trim() || undefined,
@@ -193,8 +196,9 @@ export function AmbassadorApplicationForm() {
   const validateForSubmit = (): string | null => {
     if (!fullName.trim()) return 'Enter your full name.';
     if (!affiliation.trim()) return 'Enter your institutional affiliation.';
-    if (!position.trim()) return 'Enter your position or title.';
-    if (!country.trim()) return 'Enter your country or region.';
+    if (!position.trim()) return 'Enter your professional designation.';
+    if (!country.trim()) return 'Enter your country.';
+    if (!region.trim()) return 'Enter your region or city.';
     if (publicEmail.trim() && !publicEmail.includes('@')) {
       return 'Enter a valid public contact email address or leave it blank.';
     }
@@ -354,7 +358,7 @@ export function AmbassadorApplicationForm() {
               </div>
               <div>
                 <label htmlFor="amb-position" className="block text-[13px] font-bold mb-1">
-                  Position / title <span className="text-[#8B1E1E]">*</span>
+                  Professional designation <span className="text-[#8B1E1E]">*</span>
                 </label>
                 <input
                   id="amb-position"
@@ -363,6 +367,10 @@ export function AmbassadorApplicationForm() {
                   onChange={(e) => setPosition(e.target.value)}
                   className="obrc-input w-full h-[38px]"
                 />
+              </div>
+              <div>
+                <label htmlFor="amb-category" className="block text-[13px] font-bold mb-1">Ambassador category *</label>
+                <select id="amb-category" value={ambassadorType} onChange={(e) => setAmbassadorType(e.target.value as typeof ambassadorType)} className="obrc-select w-full h-[38px]"><option value="student">Student Ambassador</option><option value="research">Research Ambassador</option><option value="regional">Regional Ambassador</option><option value="institutional">Institutional Ambassador</option></select>
               </div>
               <div>
                 <label htmlFor="amb-country" className="block text-[13px] font-bold mb-1">
@@ -378,7 +386,7 @@ export function AmbassadorApplicationForm() {
               </div>
               <div>
                 <label htmlFor="amb-region" className="block text-[13px] font-bold mb-1">
-                  Region / city (optional)
+                  Region / city *
                 </label>
                 <input
                   id="amb-region"
