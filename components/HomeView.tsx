@@ -10,281 +10,146 @@ export function HomeView() {
   const { records } = useApp();
 
   const publishedRecords = useMemo(
-    () =>
-      records
-        .filter((r) => r.status === 'published')
-        .sort((a, b) =>
-          (b.publishedAt || b.depositedAt).localeCompare(a.publishedAt || a.depositedAt)
-        ),
+    () => records
+      .filter((r) => r.status === 'published')
+      .sort((a, b) => (b.publishedAt || b.depositedAt).localeCompare(a.publishedAt || a.depositedAt)),
     [records]
   );
 
   const counts = useMemo(() => {
     const c = { protocol: 0, manuscript: 0, journal_publication: 0 };
-    for (const r of publishedRecords) {
-      c[r.state] += 1;
-    }
+    for (const r of publishedRecords) c[r.state] += 1;
     return c;
   }, [publishedRecords]);
 
-  const recentRecords = publishedRecords.slice(0, 10);
+  const recentRecords = publishedRecords.slice(0, 5);
 
   return (
-    <div className="obrc-container">
-      <div className="obrc-two-col">
-        {/* 240px left rail — compact stats, quick browse, notices */}
-        <aside className="obrc-rail-wrap" aria-label="Repository overview and navigation">
-          <section className="mb-5">
-            <h2 className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#1A1A1A] border-b border-[#D7DBE0] pb-1 mb-2">
-              Browse by Record State
-            </h2>
-            <ul className="space-y-1.5 text-[13px]">
-              <li className="flex justify-between gap-2">
-                <Link href="/records" className="obrc-link">
-                  All published records
-                </Link>
-                <span className="text-[#555555] tabular-nums">{publishedRecords.length}</span>
-              </li>
-              <li className="flex justify-between gap-2">
-                <Link href="/records?state=protocol" className="obrc-link">
-                  {STATE_LABELS.protocol}s
-                </Link>
-                <span className="text-[#555555] tabular-nums">{counts.protocol}</span>
-              </li>
-              <li className="flex justify-between gap-2">
-                <Link href="/manuscripts" className="obrc-link">
-                  {STATE_LABELS.manuscript}s
-                </Link>
-                <span className="text-[#555555] tabular-nums">{counts.manuscript}</span>
-              </li>
-              <li className="flex justify-between gap-2">
-                <Link href="/journal-publications" className="obrc-link">
-                  {STATE_LABELS.journal_publication}
-                </Link>
-                <span className="text-[#555555] tabular-nums">
-                  {counts.journal_publication}
-                </span>
-              </li>
-            </ul>
-          </section>
-
-          <section className="mb-5">
-            <h2 className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#1A1A1A] border-b border-[#D7DBE0] pb-1 mb-2">
-              Repository Statistics
-            </h2>
-            <table className="obrc-table text-[12px]">
-              <tbody>
-                <tr>
-                  <th className="font-normal">Total published</th>
-                  <td className="text-right font-bold tabular-nums">
-                    {publishedRecords.length}
-                  </td>
-                </tr>
-                <tr>
-                  <th className="font-normal">Registered Protocols</th>
-                  <td className="text-right tabular-nums">{counts.protocol}</td>
-                </tr>
-                <tr>
-                  <th className="font-normal">Manuscripts</th>
-                  <td className="text-right tabular-nums">{counts.manuscript}</td>
-                </tr>
-                <tr>
-                  <th className="font-normal">Journal Publications (external)</th>
-                  <td className="text-right tabular-nums">
-                    {counts.journal_publication}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
-
-          <section>
-            <h2 className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#1A1A1A] border-b border-[#D7DBE0] pb-1 mb-2">
-              Quick Links
-            </h2>
-            <ul className="space-y-1 text-[13px]">
-              <li>
-                <Link href="/register-protocol" className="obrc-link">
-                  Register a Protocol
-                </Link>
-              </li>
-              <li>
-                <Link href="/submit-manuscript" className="obrc-link">
-                  Submit a Manuscript
-                </Link>
-              </li>
-              <li>
-                <Link href="/editorial-board" className="obrc-link">
-                  Curation Advisory Board
-                </Link>
-              </li>
-              <li>
-                <Link href="/peer-review" className="obrc-link">
-                  Deposit Review &amp; Curation
-                </Link>
-              </li>
-              <li>
-                <Link href="/ethics" className="obrc-link">
-                  Research Ethics &amp; Integrity
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="obrc-link">
-                  Contact OBRC
-                </Link>
-              </li>
-            </ul>
-          </section>
-        </aside>
-
-        {/* Main column — PubMed-style utilitarian home */}
-        <div className="obrc-main-col">
-          <h1 className="text-[24px] md:text-[26px] font-bold text-[#1A1A1A] leading-tight mb-2.5">
-            OBRC — Open BioMedical Research Circle
-          </h1>
-          <p className="text-[14px] text-[#1A1A1A] max-w-[78ch] mb-2 font-semibold">
-            OBRC is a repository platform for research manuscripts. It archives and displays
-            manuscript records; it does not operate a journal and does not provide peer review.
-          </p>
-          <p className="text-[14px] text-[#1A1A1A] max-w-[78ch] mb-5">
-            The repository maintains three strictly separated record classes: self-deposited{' '}
-            <strong>Registered Protocols</strong> (unreviewed study plans assigned an{' '}
-            <code>OBRC-P-XXXX</code> identifier), archived <strong>Manuscripts</strong>{' '}
-            curated through repository deposit review, and{' '}
-            <strong>Journal Publications (external)</strong> that link to articles published by
-            outside journals. Every record displays its status, version history, and caveat
-            statement.
-          </p>
-
-          {/* How to participate & repository policy notices */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 pb-5 border-b border-[#D7DBE0]">
-            <section className="border border-[#D7DBE0] bg-[#FFFFFF] p-3.5">
-              <h2 className="text-[16px] font-bold text-[#1A1A1A] mb-2">
-                How to participate
-              </h2>
-              <ol className="list-decimal list-inside space-y-1.5 text-[13px] text-[#1A1A1A]">
-                <li>
-                  <Link href="/register-protocol" className="obrc-link font-semibold">
-                    Register a Protocol
-                  </Link>{' '}
-                  — self-deposit an unreviewed study plan to receive an immediate{' '}
-                  <code>OBRC-P-XXXX</code> identifier.
-                </li>
-                <li>
-                  <Link href="/submit-manuscript" className="obrc-link font-semibold">
-                    Submit a Manuscript
-                  </Link>{' '}
-                  — send a private manuscript package for repository deposit review and
-                  archival curation.
-                </li>
-                <li>
-                  <Link href="/records" className="obrc-link font-semibold">
-                    Read published records
-                  </Link>{' '}
-                  — search, inspect, and cite archived records in Plain, APA, BibTeX, or RIS
-                  formats.
-                </li>
-                <li>
-                  <Link href="/contact" className="obrc-link font-semibold">
-                    Contact OBRC
-                  </Link>{' '}
-                  — reach the repository desk with questions, correction notices, or takedown
-                  requests.
-                </li>
-              </ol>
-            </section>
-
-            <section className="border border-[#D7DBE0] bg-[#F7F8FA] p-3.5">
-              <h2 className="text-[16px] font-bold text-[#1A1A1A] mb-2">
-                Repository curation policy
-              </h2>
-              <ul className="list-disc list-inside space-y-1.5 text-[13px] text-[#1A1A1A]">
-                <li>
-                  <strong>Private deposit intake:</strong> Submitted manuscripts are never
-                  shown in search results or public listings while under repository deposit
-                  review.
-                </li>
-                <li>
-                  <strong>Curated release only:</strong> Archived Manuscripts and external
-                  Journal Publication links are released solely by repository curators after
-                  deposit review.
-                </li>
-                <li>
-                  <strong>Not a journal publisher:</strong> Records labelled{' '}
-                  <em>Journal Publication (external)</em> link to external journals; OBRC is
-                  not the publisher.
-                </li>
-              </ul>
-            </section>
+    <div className="obrc-home">
+      <section className="obrc-home-hero">
+        <div className="obrc-home-hero-inner">
+          <div className="obrc-home-hero-copy">
+            <p className="obrc-home-eyebrow">OPEN BIOMEDICAL RESEARCH COLLABORATIVE</p>
+            <h1>Research grows<br /><em>when knowledge is shared.</em></h1>
+            <p className="obrc-home-lead">
+              An open, collaborative space for biomedical researchers to register study protocols,
+              make research records discoverable, develop skills and build meaningful connections.
+            </p>
+            <div className="obrc-home-actions">
+              <Link href="/records" className="obrc-home-primary">Explore the repository <span aria-hidden="true">→</span></Link>
+              <Link href="/membership" className="obrc-home-secondary">Become part of OBRC</Link>
+            </div>
+            <p className="obrc-home-note">Independent research collaboration • Open access to published repository records</p>
           </div>
-
-          {/* Community links */}
-          <section
-            aria-labelledby="community-heading"
-            className="mb-6 pb-5 border-b border-[#D7DBE0]"
-          >
-            <h2
-              id="community-heading"
-              className="text-[16px] font-bold text-[#1A1A1A] mb-2"
-            >
-              Community
-            </h2>
-            <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
-              <li className="border border-[#D7DBE0] bg-white p-3">
-                <Link href="/membership" className="obrc-link font-semibold">
-                  Membership
-                </Link>
-                <p className="text-[12px] text-[#555555] mt-1">
-                  Supports the repository platform and its author community.
-                </p>
-              </li>
-              <li className="border border-[#D7DBE0] bg-white p-3">
-                <Link href="/ambassadors" className="obrc-link font-semibold">
-                  Ambassador Wall
-                </Link>
-                <p className="text-[12px] text-[#555555] mt-1">
-                  OBRC Ambassadors represent and promote OBRC within their institutions and
-                  regions.
-                </p>
-              </li>
-              <li className="border border-[#D7DBE0] bg-white p-3">
-                <Link href="/advisors" className="obrc-link font-semibold">
-                  Honorary Advisors and Presidents
-                </Link>
-                <p className="text-[12px] text-[#555555] mt-1">
-                  Appointed recognition listings — not editorial or peer-review roles.
-                </p>
-              </li>
-            </ul>
-          </section>
-
-          {/* Most recent records */}
-          <section aria-labelledby="recent-records-heading">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-[#D7DBE0]">
-              <h2
-                id="recent-records-heading"
-                className="text-[18px] md:text-[20px] font-bold text-[#1A1A1A]"
-              >
-                Most recent records
-              </h2>
-              <Link href="/records" className="obrc-link text-[13px]">
-                View all {publishedRecords.length} records &raquo;
-              </Link>
+          <div className="obrc-home-hero-art" aria-hidden="true">
+            <div className="obrc-home-orbit obrc-home-orbit-one" />
+            <div className="obrc-home-orbit obrc-home-orbit-two" />
+            <div className="obrc-home-art-core">
+              <span className="obrc-home-art-mark">OBRC</span>
+              <span className="obrc-home-art-rule" />
+              <span className="obrc-home-art-caption">OPEN SCIENCE<br />SHARED PURPOSE</span>
             </div>
-
-            <div>
-              {recentRecords.map((record, i) => (
-                <RecordRow
-                  key={record.obrcId}
-                  record={record}
-                  index={i + 1}
-                  format="summary"
-                />
-              ))}
-            </div>
-          </section>
+            <span className="obrc-home-art-dot obrc-home-dot-one" />
+            <span className="obrc-home-art-dot obrc-home-dot-two" />
+            <span className="obrc-home-art-dot obrc-home-dot-three" />
+          </div>
         </div>
-      </div>
+        <div className="obrc-home-hero-foot">
+          <span>DISCOVER</span><span>CONTRIBUTE</span><span>COLLABORATE</span><span>LEARN</span>
+        </div>
+      </section>
+
+      <section className="obrc-home-stats" aria-label="Repository overview">
+        <div><strong>{publishedRecords.length}</strong><span>Public repository records</span></div>
+        <div><strong>{counts.protocol}</strong><span>Registered protocols</span></div>
+        <div><strong>{counts.manuscript}</strong><span>Archived manuscripts</span></div>
+        <div><strong>{counts.journal_publication}</strong><span>External journal links</span></div>
+      </section>
+
+      <section className="obrc-home-section obrc-home-pathways">
+        <div className="obrc-home-section-heading">
+          <div><p className="obrc-home-eyebrow">A PLACE TO BEGIN</p><h2>Move your research forward.</h2></div>
+          <p>Whether you are planning a study, sharing completed work or looking to strengthen your research practice, there is a way to take part.</p>
+        </div>
+        <div className="obrc-home-path-grid">
+          <Link href="/register-protocol" className="obrc-home-path">
+            <span className="obrc-home-path-number">01 / REGISTER</span>
+            <h3>Start with a protocol</h3>
+            <p>Register a study plan and create a persistent OBRC protocol record. Protocols are self-deposited and are not peer reviewed.</p>
+            <span className="obrc-home-path-link">Register a protocol <b>↗</b></span>
+          </Link>
+          <Link href="/submit-manuscript" className="obrc-home-path">
+            <span className="obrc-home-path-number">02 / DEPOSIT</span>
+            <h3>Share your research</h3>
+            <p>Submit a manuscript package for repository deposit review and potential archival release.</p>
+            <span className="obrc-home-path-link">Submit a manuscript <b>↗</b></span>
+          </Link>
+          <Link href="/records" className="obrc-home-path">
+            <span className="obrc-home-path-number">03 / DISCOVER</span>
+            <h3>Explore the repository</h3>
+            <p>Find published protocols, archived manuscripts and links to research published in external journals.</p>
+            <span className="obrc-home-path-link">Browse records <b>↗</b></span>
+          </Link>
+        </div>
+      </section>
+
+      <section className="obrc-home-about">
+        <div className="obrc-home-about-label"><span>OUR PURPOSE</span><i /></div>
+        <div className="obrc-home-about-copy">
+          <h2>Making biomedical research more accessible, collaborative and achievable.</h2>
+          <p>OBRC brings together students, graduates and early-career researchers around a shared commitment to responsible research practice. We create pathways to discover work, contribute research, learn methods and connect with a wider research community.</p>
+          <Link href="/about" className="obrc-home-text-link">Learn about OBRC <span>→</span></Link>
+        </div>
+        <div className="obrc-home-about-aside">
+          <span>OUR APPROACH</span>
+          <p>Open knowledge.</p><p>Responsible records.</p><p>Shared learning.</p><p>Collaborative progress.</p>
+        </div>
+      </section>
+
+      <section className="obrc-home-section obrc-home-community">
+        <div className="obrc-home-section-heading">
+          <div><p className="obrc-home-eyebrow">BEYOND THE REPOSITORY</p><h2>Build skills. Find your people.</h2></div>
+          <p>Research is strengthened by thoughtful learning and supportive collaboration. Explore the wider OBRC community.</p>
+        </div>
+        <div className="obrc-home-community-grid">
+          <article><span>01</span><h3>Learning Circle</h3><p>Structured courses designed to help learners build knowledge through lessons, summaries and assessments.</p><Link href="/learning">Explore learning <b>→</b></Link></article>
+          <article><span>02</span><h3>Membership</h3><p>Join a community committed to accessible biomedical research, peer learning and collaboration.</p><Link href="/membership">Explore membership <b>→</b></Link></article>
+          <article><span>03</span><h3>Research community</h3><p>Meet OBRC ambassadors and honorary advisors supporting the collaborative community.</p><Link href="/ambassadors">Meet the community <b>→</b></Link></article>
+        </div>
+      </section>
+
+      <section className="obrc-home-records">
+        <div className="obrc-home-records-heading">
+          <div><p className="obrc-home-eyebrow">FROM THE REPOSITORY</p><h2>Recently released records</h2></div>
+          <Link href="/records" className="obrc-home-text-link">View repository <span>→</span></Link>
+        </div>
+        {recentRecords.length > 0 ? (
+          <div className="obrc-home-record-list">
+            {recentRecords.map((record, i) => <RecordRow key={record.obrcId} record={record} index={i + 1} format="summary" />)}
+          </div>
+        ) : (
+          <div className="obrc-home-empty">
+            <p>New records will appear here as they are released to the public repository.</p>
+            <Link href="/records">Explore the repository <span>→</span></Link>
+          </div>
+        )}
+      </section>
+
+      <section className="obrc-home-disclaimer">
+        <strong>Understanding the OBRC repository</strong>
+        <p>OBRC is an independent research repository and collaborative community, not a journal publisher. Protocol registration does not constitute peer review or study approval. Manuscript deposit review concerns repository requirements and is not scientific peer review. Journal publication records refer to work published by external journals.</p>
+        <Link href="/scope">Read our scope and policies <span>→</span></Link>
+      </section>
+
+      <section className="obrc-home-final">
+        <p className="obrc-home-eyebrow">YOUR NEXT STEP STARTS HERE</p>
+        <h2>Be part of a more connected research community.</h2>
+        <p>Discover research, share your work or join others building a stronger culture of biomedical inquiry.</p>
+        <div className="obrc-home-actions">
+          <Link href="/membership" className="obrc-home-primary">Join the community <span>→</span></Link>
+          <Link href="/contact" className="obrc-home-secondary">Contact OBRC</Link>
+        </div>
+      </section>
     </div>
   );
 }
