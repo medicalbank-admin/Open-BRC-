@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useApp } from './AppContext';
 
@@ -95,38 +96,32 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#1A1A1A]">
-      <header className="bg-white border-b-2 border-[#244B73]">
+    <div className="obrc-staff-shell min-h-screen flex flex-col">
+      <header className="obrc-staff-header sticky top-0 z-40">
         <div className="obrc-container flex flex-wrap items-center justify-between min-h-[60px] py-2 gap-4">
           <Link
             href="/staff/console"
-            className="flex items-center gap-3 no-underline text-[#1A1A1A]"
+            className="obrc-staff-brand flex items-center gap-3 no-underline"
           >
-            <div
-              className="flex items-center justify-center bg-[#1A1A1A] text-white font-bold tracking-[0.06em] h-[36px] w-[36px] text-[13px] shrink-0"
-              aria-hidden="true"
-            >
-              OB
+            <div className="relative h-[48px] w-[150px] shrink-0">
+              <Image src="/IMG_7220.jpeg" alt="Open Biomedical Research Collaborative" fill sizes="150px" className="object-contain object-left" priority />
             </div>
-            <div className="leading-tight">
-              <div className="text-[18px] font-bold text-[#1A1A1A]">
-                OBRC Staff Console
-              </div>
-              <div className="text-[11px] text-[#555555] uppercase tracking-[0.04em]">
-                Internal Repository Curation
-              </div>
+            <div className="leading-tight border-l border-[#e3e7e2] pl-3">
+              <div className="obrc-staff-brand-title text-[19px] font-semibold">Staff Workspace</div>
+              <div className="text-[10px] text-[#66736e] uppercase tracking-[0.12em]">Repository governance &amp; curation</div>
             </div>
           </Link>
 
-          <nav aria-label="Staff navigation" className="flex flex-wrap items-center gap-4 text-[13px]">
+          <nav aria-label="Staff navigation" className="obrc-staff-nav flex flex-wrap items-center text-[13px]">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`whitespace-nowrap hover:underline ${
+                aria-current={item.active ? "page" : undefined}
+                className={`whitespace-nowrap ${
                   item.active
-                    ? 'font-bold text-[#1A1A1A] underline underline-offset-4'
-                    : 'text-[#1A5FB4]'
+                    ? 'font-bold'
+                    : ''
                 }`}
               >
                 {item.label}
@@ -151,7 +146,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1">{children}</div>
 
-      <footer className="border-t border-[#D7DBE0] bg-[#F7F8FA] py-3 text-[12px] text-[#555555]">
+      <footer className="obrc-staff-footer py-4 text-[12px]">
         <div className="obrc-container flex flex-wrap justify-between gap-2">
           <span>OBRC Internal Staff Console — Repository Deposit Review &amp; Curation</span>
           <span>Restricted session</span>
