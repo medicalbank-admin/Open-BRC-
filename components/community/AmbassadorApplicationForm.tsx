@@ -87,6 +87,7 @@ export function AmbassadorApplicationForm() {
   const [phase, setPhase] = useState<'edit' | 'review' | 'submitted'>('edit');
   const [submittedAppId, setSubmittedAppId] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const [requestState, setRequestState] = useState<'draft' | 'submit' | null>(null);
 
   const syncKey = user ? `${user.id}:${existingDraft?.id || 'new'}` : '';
   if (user && initializedFor !== syncKey) {
@@ -233,22 +234,27 @@ export function AmbassadorApplicationForm() {
   };
 
   const handleSaveDraft = async () => {
+    if (requestState) return;
     setError(null);
+    setRequestState('draft');
     try {
       const response = await fetch('/api/ambassadors/applications', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: buildPayload(), submitNow: false, existingId: workingDraftId }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Unable to save draft.');
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Draft could not be saved (HTTP ' + response.status + '). Please try again.');
       const saved = payload.application;
+      if (!saved?.id) throw new Error('The server did not confirm the saved draft. Please refresh your applications before retrying.');
       setWorkingDraftId(saved.application_code || saved.id);
-      showNotice(`Ambassador draft saved (${saved.application_code || saved.id}).`);
+      showNotice('Ambassador draft saved (' + (saved.application_code || saved.id) + ').');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save draft.');
+      setError(err instanceof Error ? err.message : 'Unable to save draft. Check your connection and try again.');
+    } finally {
+      setRequestState(null);
     }
   };
-
   const handleContinueToReview = (e: React.FormEvent) => {
     e.preventDefault();
     const v = validateForSubmit();
@@ -262,31 +268,33 @@ export function AmbassadorApplicationForm() {
   };
 
   const handleFinalSubmit = async () => {
+    if (requestState) return;
     const v = validateForSubmit();
-    if (v) {
-      setError(v);
-      setPhase('edit');
-      return;
-    }
+    if (v) { setError(v); setPhase('edit'); return; }
+    setError(null);
+    setRequestState('submit');
     try {
       const response = await fetch('/api/ambassadors/applications', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: buildPayload(), submitNow: true, existingId: workingDraftId }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Unable to submit application.');
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Submission failed (HTTP ' + response.status + '). Your application has not been confirmed as submitted.');
       const submitted = payload.application;
+      if (!submitted?.id || submitted.workflow_status !== 'Submitted') throw new Error('The server did not confirm submission. Please check My Applications before trying again.');
       const applicationCode = submitted.application_code || submitted.id;
       setSubmittedAppId(applicationCode);
       setWorkingDraftId(applicationCode);
       setPhase('submitted');
-      showNotice(`Ambassador application submitted (${applicationCode}).`);
+      showNotice('Ambassador application submitted (' + applicationCode + ').');
       if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to submit application.');
+      setError(err instanceof Error ? err.message : 'Unable to submit application. Check your connection and try again.');
+    } finally {
+      setRequestState(null);
     }
   };
-
   const payloadPreview = buildPayload();
 
   return (
@@ -675,8 +683,8 @@ export function AmbassadorApplicationForm() {
             <button type="submit" className="obrc-btn obrc-btn-primary">
               Review application
             </button>
-            <button type="button" onClick={handleSaveDraft} className="obrc-btn">
-              Save draft
+            <button type="button" onClick={handleSaveDraft} disabled={requestState !== null} className="obrc-btn disabled:opacity-60 disabled:cursor-not-allowed">
+              {requestState === 'draft' ? 'Saving draft…' : 'Save draft'}
             </button>
             <Link href="/ambassadors" className="obrc-link text-[13px] ml-2">
               Cancel
@@ -771,19 +779,12 @@ export function AmbassadorApplicationForm() {
           </table>
 
           <div className="flex flex-wrap gap-2 pt-2">
-            <button
-              type="button"
-              onClick={handleFinalSubmit}
-              className="obrc-btn obrc-btn-primary"
-            >
-              Submit Ambassador application
+            {requestState === 'submit' && <p role="status" aria-live="polite" className="w-full text-[13px] text-[#244B73]">Sending your application securely. Please keep this page open; confirmation will appear here when the server records it.</p>}
+            <button type="button" onClick={handleFinalSubmit} disabled={requestState !== null} aria-live="polite" className="obrc-btn obrc-btn-primary disabled:opacity-60 disabled:cursor-not-allowed">
+              {requestState === 'submit' ? 'Submitting application…' : 'Submit Ambassador application'}
             </button>
-            <button type="button" onClick={() => setPhase('edit')} className="obrc-btn">
-              Back to edit
-            </button>
-            <button type="button" onClick={handleSaveDraft} className="obrc-btn">
-              Save draft
-            </button>
+            <button type="button" onClick={() => setPhase('edit')} disabled={requestState !== null} className="obrc-btn disabled:opacity-60">Back to edit</button>
+            <button type="button" onClick={handleSaveDraft} disabled={requestState !== null} className="obrc-btn disabled:opacity-60">{requestState === 'draft' ? 'Saving draft…' : 'Save draft'}</button>
           </div>
         </div>
       )}
