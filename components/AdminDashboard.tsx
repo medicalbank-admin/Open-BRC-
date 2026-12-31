@@ -15,6 +15,7 @@ import { AdminRecordForm } from './AdminRecordForm';
 import { AdminSubmissionsQueue } from './AdminSubmissionsQueue';
 import { EditorialWorkflowPanel } from './EditorialWorkflowPanel';
 import { FileManagerModal } from './FileManagerModal';
+import { RepositoryModeration } from './RepositoryModeration';
 import { StaffPlainNotFound } from './StaffShell';
 
 type AdminTab =
@@ -376,6 +377,7 @@ export function AdminDashboard({ defaultTab = 'overview' }: { defaultTab?: Admin
       {/* Records Management Tab */}
       {tab === 'records' && (
         <div className="space-y-4">
+          {staffRole === 'admin' && <RepositoryModeration />}
           <div className="flex flex-wrap items-end gap-3 border border-[#D7DBE0] bg-[#F7F8FA] p-3">
             <div className="flex-1 min-w-[220px]">
               <label htmlFor="admin-rec-search" className="block text-[12px] font-bold mb-1">
