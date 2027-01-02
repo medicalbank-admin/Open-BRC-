@@ -317,9 +317,21 @@ export async function POST(request: Request) {
     if (error) return fail(error.message, 400);
     const enrollment = (data as any).research_enrollments;
     if (status === 'revision_required') await supabase.from('research_enrollments').update({ status: 'revision_required', updated_at: new Date().toISOString() }).eq('id', enrollment.id);
-    if (status === 'accepted') await supabase.from('research_enrollments').update({ status: 'accepted', completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', enrollment.id);
     await supabase.from('notifications').insert({ recipient_id: enrollment.user_id, title: 'Research deliverable reviewed', message: 'Your submission has been marked ' + status.replaceAll('_',' ') + '.', link: '/research' });
     return NextResponse.json({ deliverable: data });
+  }
+
+  if (action === 'review_completion') {
+    const denied = staffOnly(); if (denied) return denied;
+    const status = body.status === 'accepted' ? 'accepted' : body.status === 'revision_required' ? 'revision_required' : null;
+    if (!status) return fail('Choose whether to accept the completed assignment or request revisions.');
+    const { data, error } = await supabase.from('research_enrollments').update({
+      status, completed_at: status === 'accepted' ? new Date().toISOString() : null, updated_at: new Date().toISOString()
+    }).eq('id', body.enrollment_id).eq('status','submitted_for_review').select('*').single();
+    if (error) return fail(error.message, 400);
+    await supabase.from('notifications').insert({ recipient_id: data.user_id, title: 'Research assignment completion reviewed', message: status === 'accepted' ? 'Your assigned research work has been accepted.' : 'Your assigned research work requires revision. Please review the project feedback.', link: '/research' });
+    await supabase.from('research_project_events').insert({ project_id: data.project_id, enrollment_id: data.id, actor_id: user!.id, event_type: 'completion_' + status, details: { note: String(body.note || '') } });
+    return NextResponse.json({ enrollment: data });
   }
 
   if (action === 'issue_certificate') {
@@ -332,6 +344,8 @@ export async function POST(request: Request) {
     if (file.size > 15 * 1024 * 1024) return fail('Certificate PDF must be 15 MB or smaller.');
     const { data: enrollment } = await supabase.from('research_enrollments').select('id,user_id,project_id,status').eq('id', enrollmentId).maybeSingle();
     if (!enrollment || !['accepted','completed'].includes(enrollment.status)) return fail('A certificate can only be issued after the candidate’s work has been accepted.', 409);
+    const { data: completedProject } = await supabase.from('research_projects').select('status').eq('id', enrollment.project_id).maybeSingle();
+    if (completedProject?.status !== 'completed') return fail('Certificates can only be issued after the project has been marked completed by an administrator.', 409);
     const path = 'certificates/' + enrollment.user_id + '/' + enrollment.id + '/' + Date.now() + '-' + safeName(file.name);
     const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: 'application/pdf', upsert: false });
     if (uploadError) return fail(uploadError.message, 400);
