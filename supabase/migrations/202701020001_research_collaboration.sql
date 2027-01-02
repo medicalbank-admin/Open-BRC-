@@ -396,3 +396,45 @@ for each row execute function public.validate_researcher_cv_path();
 drop policy if exists notifications_staff_insert on public.notifications;
 create policy notifications_staff_insert on public.notifications for insert to authenticated
 with check (public.has_role(array['admin','editor']));
+
+-- Candidate state transitions are exposed through narrow SECURITY DEFINER RPCs rather than broad UPDATE access.
+create or replace function public.withdraw_research_enrollment(p_enrollment_id uuid)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare assignment public.research_enrollments%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select * into assignment from public.research_enrollments
+    where id=p_enrollment_id and user_id=auth.uid() for update;
+  if not found or assignment.status <> 'pending' then raise exception 'Only pending applications can be withdrawn'; end if;
+  update public.research_enrollments set status='withdrawn',updated_at=now() where id=assignment.id;
+  return assignment.id;
+end;
+$$;
+revoke all on function public.withdraw_research_enrollment(uuid) from public;
+grant execute on function public.withdraw_research_enrollment(uuid) to authenticated;
+
+create or replace function public.request_research_completion(p_enrollment_id uuid, p_note text default '')
+returns uuid language plpgsql security definer set search_path = public as $$
+declare assignment public.research_enrollments%rowtype;
+declare expected_deliverables jsonb;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select * into assignment from public.research_enrollments
+    where id=p_enrollment_id and user_id=auth.uid() for update;
+  if not found or assignment.status not in ('approved','active','revision_required') then
+    raise exception 'Your assignment must be active before requesting completion';
+  end if;
+  select deliverables into expected_deliverables from public.research_projects where id=assignment.project_id;
+  if jsonb_typeof(coalesce(expected_deliverables,'[]'::jsonb))='array'
+     and jsonb_array_length(coalesce(expected_deliverables,'[]'::jsonb)) > 0
+     and not exists(select 1 from public.research_deliverables d where d.enrollment_id=assignment.id) then
+    raise exception 'Upload at least one required work product before requesting completion';
+  end if;
+  update public.research_enrollments set status='submitted_for_review',updated_at=now() where id=assignment.id;
+  insert into public.research_project_events(project_id,enrollment_id,actor_id,event_type,details)
+  values(assignment.project_id,assignment.id,auth.uid(),'candidate_requested_completion',jsonb_build_object('note',left(coalesce(p_note,''),2000)));
+  return assignment.id;
+end;
+$$;
+revoke all on function public.request_research_completion(uuid,text) from public;
+grant execute on function public.request_research_completion(uuid,text) to authenticated;
