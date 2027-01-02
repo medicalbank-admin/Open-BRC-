@@ -143,6 +143,7 @@ export async function POST(request: Request) {
       academic_qualifications: Array.isArray(body.academic_qualifications) ? body.academic_qualifications : [],
       experience_categories: Array.isArray(body.experience_categories) ? body.experience_categories : [],
       previous_projects: Array.isArray(body.previous_projects) ? body.previous_projects : [],
+      publications: Array.isArray(body.publications) ? body.publications : [],
       methodologies: Array.isArray(body.methodologies) ? body.methodologies : [],
       software_skills: Array.isArray(body.software_skills) ? body.software_skills : [],
       research_interests: Array.isArray(body.research_interests) ? body.research_interests : [],
