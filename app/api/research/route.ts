@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
 const BUCKET = 'research-collaboration';
-const ACTIVE_ENROLLMENT_STATES = ['pending','approved','active','submitted_for_review','revision_required','accepted','completed'];
 
 async function identity() {
   const supabase = await createClient();
@@ -66,7 +65,8 @@ export async function GET(request: Request) {
     if (!isStaff(profile)) return fail('Staff access required.', 403);
     const [{ data: projects, error: projectError }, { data: enrollments, error: enrollmentError }, { data: deliverables, error: deliverableError }] = await Promise.all([
       supabase.from('research_projects').select('*,research_project_roles(*)').order('created_at', { ascending: false }),
-      supabase.from('research_enrollments').select('*').order('created_at', { ascending: false })
+      supabase.from('research_enrollments').select('*').order('created_at', { ascending: false }),
+      supabase.from('research_deliverables').select('*').order('submitted_at', { ascending: false })
     ]);
     if (projectError || enrollmentError || deliverableError) return fail(projectError?.message || enrollmentError?.message || deliverableError?.message || 'Unable to load research workspace.', 400);
     const userIds = [...new Set((enrollments || []).map((e: any) => e.user_id))];
