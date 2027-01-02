@@ -11,6 +11,7 @@ create table if not exists public.researcher_profiles (
   academic_qualifications jsonb not null default '[]'::jsonb,
   experience_categories text[] not null default '{}',
   previous_projects jsonb not null default '[]'::jsonb,
+  publications jsonb not null default '[]'::jsonb,
   methodologies text[] not null default '{}',
   software_skills jsonb not null default '[]'::jsonb,
   research_interests text[] not null default '{}',
@@ -55,7 +56,7 @@ begin
     country = coalesce(public.profiles.country, excluded.country);
   insert into public.researcher_profiles (
     user_id, professional_designation, phone, city, institution, profile_status,
-    academic_qualifications, experience_categories, previous_projects,
+    academic_qualifications, experience_categories, previous_projects, publications,
     methodologies, software_skills, research_interests, research_statement,
     weekly_availability, preferred_responsibilities, orcid, google_scholar_url
   ) values (
@@ -68,6 +69,7 @@ begin
     coalesce(new.raw_user_meta_data->'academic_qualifications','[]'::jsonb),
     coalesce(array(select jsonb_array_elements_text(new.raw_user_meta_data->'experience_categories')),'{}'),
     coalesce(new.raw_user_meta_data->'previous_projects','[]'::jsonb),
+    coalesce(new.raw_user_meta_data->'publications','[]'::jsonb),
     coalesce(array(select jsonb_array_elements_text(new.raw_user_meta_data->'methodologies')),'{}'),
     coalesce(new.raw_user_meta_data->'software_skills','[]'::jsonb),
     coalesce(array(select jsonb_array_elements_text(new.raw_user_meta_data->'research_interests')),'{}'),
