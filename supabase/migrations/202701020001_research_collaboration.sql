@@ -321,6 +321,7 @@ select
   count(e.id) filter (where e.status in ('pending','approved','active','submitted_for_review','revision_required','accepted','completed'))::integer as occupied,
   greatest(r.capacity - count(e.id) filter (where e.status in ('pending','approved','active','submitted_for_review','revision_required','accepted','completed'))::integer, 0) as available
 from public.research_project_roles r
+join public.research_projects p on p.id=r.project_id and p.status in ('upcoming','open','ongoing','completed')
 left join public.research_enrollments e on e.role_id=r.id
 group by r.id;
 
@@ -389,3 +390,7 @@ drop trigger if exists validate_researcher_cv_path_before_write on public.resear
 create trigger validate_researcher_cv_path_before_write
 before insert or update of cv_path on public.researcher_profiles
 for each row execute function public.validate_researcher_cv_path();
+
+drop policy if exists notifications_staff_insert on public.notifications;
+create policy notifications_staff_insert on public.notifications for insert to authenticated
+with check (public.has_role(array['admin','editor']));
