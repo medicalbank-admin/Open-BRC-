@@ -369,7 +369,7 @@ end;
 $$;
 drop trigger if exists protect_researcher_profile_status_before_update on public.researcher_profiles;
 create trigger protect_researcher_profile_status_before_update
-before insert or update of profile_status on public.researcher_profiles
+before update on public.researcher_profiles
 for each row execute function public.protect_researcher_profile_status();
 
 -- Verify uploaded CV objects before a researcher can activate their profile.
