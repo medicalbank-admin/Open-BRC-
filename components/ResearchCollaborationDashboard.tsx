@@ -19,7 +19,7 @@ export function ResearchCollaborationDashboard() {
   const [projects,setProjects]=useState<Project[]>([]);const [researcherProfile,setResearcherProfile]=useState<any>(null);
   const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
   const [deliverables,setDeliverables]=useState<any[]>([]);
-  const [certificates,setCertificates]=useState<Certificate[]>([]);
+  const [certificates,setCertificates]=useState<Certificate[]>([]);const [notifications,setNotifications]=useState<any[]>([]);
   const [selected, setSelected]=useState<Record<string,string>>({});
   const [notes,setNotes]=useState<Record<string,string>>({});
   const [experience,setExperience]=useState<Record<string,string>>({});
@@ -35,14 +35,15 @@ export function ResearchCollaborationDashboard() {
   const refresh=async()=>{
     setLoading(true);setError('');
     try{
-      const [p,m,c,profileResult]=await Promise.all([
+      const [p,m,c,profileResult,notificationResult]=await Promise.all([
         fetch('/api/research?mode=projects',{cache:'no-store'}).then(r=>r.json()),
         fetch('/api/research?mode=mine',{cache:'no-store'}).then(r=>r.json()),
         fetch('/api/research?mode=certificates',{cache:'no-store'}).then(r=>r.json()),
-        fetch('/api/research?mode=profile',{cache:'no-store'}).then(r=>r.json())
+        fetch('/api/research?mode=profile',{cache:'no-store'}).then(r=>r.json()),
+        fetch('/api/research?mode=notifications',{cache:'no-store'}).then(r=>r.json())
       ]);
-      if(p.error||m.error||c.error||profileResult.error)throw new Error(p.error||m.error||c.error||profileResult.error);
-      setResearcherProfile(profileResult.researcher);setProjects(p.projects||[]);setEnrollments(m.enrollments||[]);setDeliverables(m.deliverables||[]);setCertificates(c.certificates||[]);
+      if(p.error||m.error||c.error||profileResult.error||notificationResult.error)throw new Error(p.error||m.error||c.error||profileResult.error||notificationResult.error);
+      setResearcherProfile(profileResult.researcher);setProjects(p.projects||[]);setEnrollments(m.enrollments||[]);setDeliverables(m.deliverables||[]);setCertificates(c.certificates||[]);setNotifications(notificationResult.notifications||[]);
     }catch(e){setError(e instanceof Error?e.message:'Unable to load research workspace.');}
     finally{setLoading(false);}
   };
@@ -69,6 +70,7 @@ export function ResearchCollaborationDashboard() {
     }catch(e){setError(e instanceof Error?e.message:'Unable to upload deliverable.');}
     finally{setBusy('');}
   };
+  const markNotificationRead=async(id:string)=>{try{const response=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'mark_notification_read',notification_id:id})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Unable to update notification.');await refresh();}catch(e){setError(e instanceof Error?e.message:'Unable to update notification.');}};
   const finishWork=async(enrollment:Enrollment)=>{
     if(!window.confirm('Submit a completion request for your assigned responsibility? Ensure all required deliverables have been uploaded.'))return;
     setBusy('finish:'+enrollment.id);setError('');setNotice('');
@@ -84,7 +86,8 @@ export function ResearchCollaborationDashboard() {
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[#d7dbe0] pb-4"><div><p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#60717d]">Researcher workspace</p><h1 className="mt-1 text-[25px] font-semibold text-[#172f43]">Research collaboration</h1><p className="mt-1 text-[13px] text-[#586873]">Explore projects, apply for defined responsibilities and manage your research contributions.</p></div><div className="flex gap-2"><Link href="/research/profile" className={btn}>Edit academic profile</Link><Link href="/account" className={btn}>Account</Link></div></div>
     <div className="mb-5 grid gap-3 sm:grid-cols-3"><div className={panel+' p-3'}><p className="text-[22px] font-semibold tabular-nums text-[#173b56]">{projects.length}</p><p className="text-[11px] text-[#63717a]">Published projects</p></div><div className={panel+' p-3'}><p className="text-[22px] font-semibold tabular-nums text-[#173b56]">{activeCount}</p><p className="text-[11px] text-[#63717a]">My applications and assignments</p></div><div className={panel+' p-3'}><p className="text-[22px] font-semibold tabular-nums text-[#173b56]">{certificates.length}</p><p className="text-[11px] text-[#63717a]">Certificates issued</p></div></div>
     <div role="tablist" aria-label="Research collaboration sections" className="mb-5 flex flex-wrap border-b border-[#d7dbe0]">{([['projects','Explore projects'],['mine','My projects'],['certificates','My certificates']] as const).map(([key,label])=><button key={key} role="tab" aria-selected={tab===key} onClick={()=>setTab(key)} className={'border-b-2 px-4 py-3 text-[13px] '+(tab===key?'border-[#244b73] font-semibold text-[#173b56]':'border-transparent text-[#5c6b75] hover:text-[#1a5fb4]')}>{label}</button>)}</div>
-    {(!researcherProfile||researcherProfile.profile_status!=='active')&&<div className="mb-4 border border-[#e7d5a7] bg-[#fffaf0] p-3 text-[12px] text-[#805b16]">Your researcher profile needs completion before you can enroll in a project. <Link href="/research/profile" className="font-semibold underline">Complete your academic profile</Link>.</div>}\n    {(!researcherProfile||researcherProfile.profile_status!=='active')&&<div className="mb-4 border border-[#e7d5a7] bg-[#fffaf0] p-3 text-[12px] text-[#805b16]">Your researcher profile needs completion before you can enroll in a project. <Link href="/research/profile" className="font-semibold underline">Complete your academic profile</Link>.</div>}
+    {(!researcherProfile||researcherProfile.profile_status!=='active')&&<div className="mb-4 border border-[#e7d5a7] bg-[#fffaf0] p-3 text-[12px] text-[#805b16]">Your researcher profile needs completion before you can enroll in a project. <Link href="/research/profile" className="font-semibold underline">Complete your academic profile</Link>.</div>}
+    {notifications.length>0&&<section className="mb-4 border border-[#d7dbe0] bg-[#f7f8fa] p-3"><div className="mb-2 flex items-center justify-between"><h2 className="text-[12px] font-semibold text-[#243b4b]">Research notifications</h2><span className="text-[10px] text-[#687782]">{notifications.filter(n=>!n.read_at).length} unread</span></div><div className="space-y-2">{notifications.map(n=><div key={n.id} className="flex flex-wrap items-start justify-between gap-2 border-t border-[#e1e6e9] pt-2"><div className="min-w-0"><p className="text-[12px] font-semibold text-[#263f50]">{n.title}</p><p className="text-[11px] leading-5 text-[#596873]">{n.message}</p>{n.link&&<Link href={n.link} className="text-[10px] text-[#1a5fb4] underline">Open related section</Link>}</div>{!n.read_at&&<button type="button" className={btn} onClick={()=>void markNotificationRead(n.id)}>Mark read</button>}</div>)}</div></section>}\n    {(!researcherProfile||researcherProfile.profile_status!=='active')&&<div className="mb-4 border border-[#e7d5a7] bg-[#fffaf0] p-3 text-[12px] text-[#805b16]">Your researcher profile needs completion before you can enroll in a project. <Link href="/research/profile" className="font-semibold underline">Complete your academic profile</Link>.</div>}
     {error&&<div role="alert" className="mb-4 border border-[#b42318] bg-[#fff5f4] p-3 text-[12px] text-[#8f1d16]">{error}</div>}
     {notice&&<div role="status" className="mb-4 border border-[#b7d7c6] bg-[#f2faf5] p-3 text-[12px] text-[#176b43]">{notice}</div>}
     {loading?<p className="py-8 text-[13px] text-[#64717b]">Loading research workspace…</p>:<>
