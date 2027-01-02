@@ -301,3 +301,28 @@ drop policy if exists research_files_staff_delete on storage.objects;
 create policy research_files_staff_delete on storage.objects for delete to authenticated
 using (bucket_id='research-collaboration' and public.has_role(array['admin','editor']));
 
+
+-- Safe role availability projection: candidate-facing counts without exposing other applicants.
+create or replace view public.research_project_role_availability as
+select
+  r.id as role_id,
+  r.project_id,
+  r.role_title,
+  r.description,
+  r.responsibilities,
+  r.eligibility,
+  r.required_skills,
+  r.capacity,
+  r.display_order,
+  r.is_open,
+  count(e.id) filter (where e.status in ('pending','approved','active','submitted_for_review','revision_required','accepted','completed'))::integer as occupied,
+  greatest(r.capacity - count(e.id) filter (where e.status in ('pending','approved','active','submitted_for_review','revision_required','accepted','completed'))::integer, 0) as available
+from public.research_project_roles r
+left join public.research_enrollments e on e.role_id=r.id
+group by r.id;
+
+grant select on public.research_project_role_availability to authenticated;
+
+drop policy if exists research_files_staff_insert on storage.objects;
+create policy research_files_staff_insert on storage.objects for insert to authenticated
+with check (bucket_id='research-collaboration' and public.has_role(array['admin','editor']));
