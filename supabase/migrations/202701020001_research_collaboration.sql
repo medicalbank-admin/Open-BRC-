@@ -326,3 +326,10 @@ grant select on public.research_project_role_availability to authenticated;
 drop policy if exists research_files_staff_insert on storage.objects;
 create policy research_files_staff_insert on storage.objects for insert to authenticated
 with check (bucket_id='research-collaboration' and public.has_role(array['admin','editor']));
+
+drop policy if exists research_project_events_candidate_insert on public.research_project_events;
+create policy research_project_events_candidate_insert on public.research_project_events for insert to authenticated
+with check (actor_id=auth.uid() and exists(
+  select 1 from public.research_enrollments e
+  where e.id=enrollment_id and e.project_id=research_project_events.project_id and e.user_id=auth.uid()
+));
