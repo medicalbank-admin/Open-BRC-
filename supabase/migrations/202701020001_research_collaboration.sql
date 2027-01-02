@@ -182,6 +182,7 @@ language plpgsql security definer set search_path = public as $$
 declare
   role_row public.research_project_roles%rowtype;
   project_row public.research_projects%rowtype;
+  existing_row public.research_enrollments%rowtype;
   occupied integer;
   new_id uuid;
 begin
@@ -198,12 +199,23 @@ begin
   select count(*) into occupied from public.research_enrollments
     where role_id=p_role_id and status in ('pending','approved','active','submitted_for_review','revision_required','accepted','completed');
   if occupied >= role_row.capacity then raise exception 'This responsibility has reached its candidate capacity'; end if;
-  if exists(select 1 from public.research_enrollments where project_id=p_project_id and user_id=auth.uid() and status not in ('rejected','withdrawn','removed')) then
-    raise exception 'You already have an application or assignment for this project';
+  select * into existing_row from public.research_enrollments
+    where project_id=p_project_id and user_id=auth.uid() for update;
+  if found then
+    if existing_row.status not in ('rejected','withdrawn','removed') then
+      raise exception 'You already have an application or assignment for this project';
+    end if;
+    update public.research_enrollments set
+      role_id=p_role_id, application_note=left(coalesce(p_application_note,''),3000),
+      relevant_experience=left(coalesce(p_relevant_experience,''),3000),
+      skills_confirmed=coalesce(p_skills_confirmed,'{}'), availability=left(coalesce(p_availability,''),120),
+      status='pending', assigned_by=null, assigned_at=null, completed_at=null, updated_at=now()
+    where id=existing_row.id returning id into new_id;
+  else
+    insert into public.research_enrollments(project_id,role_id,user_id,application_note,relevant_experience,skills_confirmed,availability)
+    values(p_project_id,p_role_id,auth.uid(),left(coalesce(p_application_note,''),3000),left(coalesce(p_relevant_experience,''),3000),coalesce(p_skills_confirmed,'{}'),left(coalesce(p_availability,''),120))
+    returning id into new_id;
   end if;
-  insert into public.research_enrollments(project_id,role_id,user_id,application_note,relevant_experience,skills_confirmed,availability)
-  values(p_project_id,p_role_id,auth.uid(),left(coalesce(p_application_note,''),3000),left(coalesce(p_relevant_experience,''),3000),coalesce(p_skills_confirmed,'{}'),left(coalesce(p_availability,''),120))
-  returning id into new_id;
   insert into public.notifications(recipient_id,title,message,link)
   select p.id,'New research project application',coalesce((select full_name from public.profiles where id=auth.uid()),'A researcher') || ' applied for ' || role_row.role_title || ' in ' || project_row.title,'/staff/research-projects'
   from public.profiles p where p.role in ('admin','editor');
