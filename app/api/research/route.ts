@@ -22,7 +22,25 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const mode = url.searchParams.get('mode') || 'projects';
 
-  if (mode === 'profile') {\n    const [{ data: researcher }, { data: baseProfile }] = await Promise.all([\n      supabase.from('researcher_profiles').select('*').eq('user_id', user!.id).maybeSingle(),\n      supabase.from('profiles').select('full_name,email,affiliation,country').eq('id', user!.id).maybeSingle()\n    ]);\n    return NextResponse.json({ researcher, base_profile: baseProfile });\n  }\n\n  if (mode === 'deliverable-download') {\n    if (!isStaff(profile)) return fail('Staff access required.', 403);\n    const id = url.searchParams.get('id');\n    const { data: item, error } = await supabase.from('research_deliverables').select('storage_path,file_name').eq('id', id).maybeSingle();\n    if (error || !item) return fail('Deliverable not found.', 404);\n    const { data: signed, error: signError } = await supabase.storage.from(BUCKET).createSignedUrl(item.storage_path, 300, { download: item.file_name });\n    if (signError || !signed?.signedUrl) return fail(signError?.message || 'Unable to create file link.', 400);\n    return NextResponse.json({ url: signed.signedUrl });\n  }\n\n  if (mode === 'projects') {
+  if (mode === 'profile') {
+    const [{ data: researcher }, { data: baseProfile }] = await Promise.all([
+      supabase.from('researcher_profiles').select('*').eq('user_id', user!.id).maybeSingle(),
+      supabase.from('profiles').select('full_name,email,affiliation,country').eq('id', user!.id).maybeSingle()
+    ]);
+    return NextResponse.json({ researcher, base_profile: baseProfile });
+  }
+
+  if (mode === 'deliverable-download') {
+    if (!isStaff(profile)) return fail('Staff access required.', 403);
+    const id = url.searchParams.get('id');
+    const { data: item, error } = await supabase.from('research_deliverables').select('storage_path,file_name').eq('id', id).maybeSingle();
+    if (error || !item) return fail('Deliverable not found.', 404);
+    const { data: signed, error: signError } = await supabase.storage.from(BUCKET).createSignedUrl(item.storage_path, 300, { download: item.file_name });
+    if (signError || !signed?.signedUrl) return fail(signError?.message || 'Unable to create file link.', 400);
+    return NextResponse.json({ url: signed.signedUrl });
+  }
+
+  if (mode === 'projects') {
     const { data: projects, error } = await supabase.from('research_projects')
       .select('id,project_code,slug,title,discipline,project_type,summary,background,objectives,methodology,eligibility,required_skills,software_required,deliverables,publication_plan,authorship_policy,supervisor_name,supervisor_affiliation,starts_at,target_completion,enrollment_opens_at,enrollment_closes_at,status,research_project_roles(id,role_title,description,responsibilities,eligibility,required_skills,capacity,is_open,display_order)')
       .in('status', ['upcoming','open','ongoing','completed']).order('created_at', { ascending: false });
@@ -78,7 +96,8 @@ export async function GET(request: Request) {
     const researcherMap = new Map((researcherProfiles || []).map((p: any) => [p.user_id,p]));
     return NextResponse.json({
       projects: projects || [],
-      enrollments: (enrollments || []).map((e: any) => ({ ...e, candidate: profileMap.get(e.user_id) || null, researcher_profile: researcherMap.get(e.user_id) || null }))
+      enrollments: (enrollments || []).map((e: any) => ({ ...e, candidate: profileMap.get(e.user_id) || null, researcher_profile: researcherMap.get(e.user_id) || null })),
+      deliverables: deliverables || []
     });
   }
 
@@ -107,7 +126,29 @@ export async function POST(request: Request) {
 
   const staffOnly = () => isStaff(profile) ? null : fail('Staff access required.', 403);
 
-  if (action === 'update_profile') {\n    const update = {\n      user_id: user!.id, professional_designation: String(body.professional_designation || '').trim(),\n      phone: String(body.phone || '').trim(), city: String(body.city || '').trim(), institution: String(body.institution || '').trim(),\n      academic_qualifications: Array.isArray(body.academic_qualifications) ? body.academic_qualifications : [],\n      experience_categories: Array.isArray(body.experience_categories) ? body.experience_categories : [],\n      previous_projects: Array.isArray(body.previous_projects) ? body.previous_projects : [],\n      methodologies: Array.isArray(body.methodologies) ? body.methodologies : [],\n      software_skills: Array.isArray(body.software_skills) ? body.software_skills : [],\n      research_interests: Array.isArray(body.research_interests) ? body.research_interests : [],\n      research_statement: String(body.research_statement || '').trim(), weekly_availability: String(body.weekly_availability || ''),\n      preferred_responsibilities: Array.isArray(body.preferred_responsibilities) ? body.preferred_responsibilities : [],\n      orcid: String(body.orcid || '').trim() || null, google_scholar_url: String(body.google_scholar_url || '').trim() || null,\n      profile_status: 'active', updated_at: new Date().toISOString()\n    };\n    if (!update.professional_designation || !update.phone || !update.city || !update.institution || !update.academic_qualifications.length || !update.research_interests.length || update.research_statement.length < 20 || !update.weekly_availability) return fail('Complete all required researcher profile fields.');\n    const { data, error } = await supabase.from('researcher_profiles').upsert(update).select('*').single();\n    if (error) return fail(error.message, 400);\n    await supabase.from('profiles').update({ affiliation: update.institution, country: String(body.country || '') }).eq('id', user!.id);\n    return NextResponse.json({ researcher: data });\n  }\n\n  if (action === 'enroll') {
+  if (action === 'update_profile') {
+    const update = {
+      user_id: user!.id, professional_designation: String(body.professional_designation || '').trim(),
+      phone: String(body.phone || '').trim(), city: String(body.city || '').trim(), institution: String(body.institution || '').trim(),
+      academic_qualifications: Array.isArray(body.academic_qualifications) ? body.academic_qualifications : [],
+      experience_categories: Array.isArray(body.experience_categories) ? body.experience_categories : [],
+      previous_projects: Array.isArray(body.previous_projects) ? body.previous_projects : [],
+      methodologies: Array.isArray(body.methodologies) ? body.methodologies : [],
+      software_skills: Array.isArray(body.software_skills) ? body.software_skills : [],
+      research_interests: Array.isArray(body.research_interests) ? body.research_interests : [],
+      research_statement: String(body.research_statement || '').trim(), weekly_availability: String(body.weekly_availability || ''),
+      preferred_responsibilities: Array.isArray(body.preferred_responsibilities) ? body.preferred_responsibilities : [],
+      orcid: String(body.orcid || '').trim() || null, google_scholar_url: String(body.google_scholar_url || '').trim() || null,
+      profile_status: 'active', updated_at: new Date().toISOString()
+    };
+    if (!update.professional_designation || !update.phone || !update.city || !update.institution || !update.academic_qualifications.length || !update.research_interests.length || update.research_statement.length < 20 || !update.weekly_availability) return fail('Complete all required researcher profile fields.');
+    const { data, error } = await supabase.from('researcher_profiles').upsert(update).select('*').single();
+    if (error) return fail(error.message, 400);
+    await supabase.from('profiles').update({ affiliation: update.institution, country: String(body.country || '') }).eq('id', user!.id);
+    return NextResponse.json({ researcher: data });
+  }
+
+  if (action === 'enroll') {
     const { data, error } = await supabase.rpc('enroll_in_research_project', {
       p_project_id: body.project_id, p_role_id: body.role_id,
       p_application_note: String(body.application_note || ''),
