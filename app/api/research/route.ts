@@ -186,27 +186,17 @@ export async function POST(request: Request) {
   }
 
   if (action === 'withdraw') {
-    const { data, error } = await supabase.from('research_enrollments').update({ status: 'withdrawn', updated_at: new Date().toISOString() })
-      .eq('id', body.enrollment_id).eq('user_id', user!.id).eq('status', 'pending').select('id').maybeSingle();
-    if (error) return fail(error.message, 400);
-    if (!data) return fail('Only pending applications can be withdrawn.', 409);
-    return NextResponse.json({ success: true });
+    const { data, error } = await supabase.rpc('withdraw_research_enrollment', { p_enrollment_id: body.enrollment_id });
+    if (error) return fail(error.message, 409);
+    return NextResponse.json({ success: true, enrollment_id: data });
   }
 
   if (action === 'finish_work') {
-    const { data: assignment } = await supabase.from('research_enrollments').select('id,project_id,status').eq('id', body.enrollment_id).eq('user_id', user!.id).maybeSingle();
-    if (!assignment || !['approved','active','revision_required'].includes(assignment.status)) return fail('Your assignment must be active before requesting completion.', 409);
-    const { data: project } = await supabase.from('research_projects').select('deliverables').eq('id', assignment.project_id).maybeSingle();
-    if (Array.isArray(project?.deliverables) && project.deliverables.length > 0) {
-      const { count } = await supabase.from('research_deliverables').select('id', { count: 'exact', head: true }).eq('enrollment_id', assignment.id);
-      if (!count) return fail('Upload at least one required work product before requesting completion.', 409);
-    }
-    const { data, error } = await supabase.from('research_enrollments').update({ status: 'submitted_for_review', updated_at: new Date().toISOString() })
-      .eq('id', assignment.id).eq('user_id', user!.id).in('status', ['approved','active','revision_required']).select('id,project_id').maybeSingle();
-    if (error) return fail(error.message, 400);
-    if (!data) return fail('Your assignment could not be submitted for review.', 409);
-    await supabase.from('research_project_events').insert({ project_id: data.project_id, enrollment_id: data.id, actor_id: user!.id, event_type: 'candidate_requested_completion', details: { note: String(body.note || '') } });
-    return NextResponse.json({ success: true });
+    const { data, error } = await supabase.rpc('request_research_completion', {
+      p_enrollment_id: body.enrollment_id, p_note: String(body.note || '')
+    });
+    if (error) return fail(error.message, 409);
+    return NextResponse.json({ success: true, enrollment_id: data });
   }
 
   if (action === 'submit_deliverable') {
