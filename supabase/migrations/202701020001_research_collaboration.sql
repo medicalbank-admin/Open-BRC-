@@ -415,8 +415,9 @@ grant execute on function public.withdraw_research_enrollment(uuid) to authentic
 
 create or replace function public.request_research_completion(p_enrollment_id uuid, p_note text default '')
 returns uuid language plpgsql security definer set search_path = public as $$
-declare assignment public.research_enrollments%rowtype;
-declare expected_deliverables jsonb;
+declare
+  assignment public.research_enrollments%rowtype;
+  expected_deliverables jsonb;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   select * into assignment from public.research_enrollments
