@@ -152,7 +152,7 @@ export async function POST(request: Request) {
       profile_status: 'active', updated_at: new Date().toISOString()
     };
     if (!update.professional_designation || !update.phone || !update.city || !update.institution || !update.academic_qualifications.length || !update.research_interests.length || update.research_statement.length < 20 || !update.weekly_availability) return fail('Complete all required researcher profile fields.');
-    const { data, error } = await supabase.from('researcher_profiles').upsert(update).select('*').single();
+    const { data, error } = await supabase.from('researcher_profiles').update(update).eq('user_id', user!.id).select('*').single();
     if (error) return fail(error.message, 400);
     await supabase.from('profiles').update({ affiliation: update.institution, country: String(body.country || '') }).eq('id', user!.id);
     return NextResponse.json({ researcher: data });
