@@ -40,17 +40,19 @@ with check (user_id = auth.uid() or public.has_role(array['admin','editor']));
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, full_name, affiliation, email)
+  insert into public.profiles (id, full_name, affiliation, email, country)
   values (
     new.id,
     nullif(new.raw_user_meta_data->>'full_name',''),
     nullif(new.raw_user_meta_data->>'institution',''),
-    new.email
+    new.email,
+    nullif(new.raw_user_meta_data->>'country','')
   )
   on conflict (id) do update set
     full_name = coalesce(public.profiles.full_name, excluded.full_name),
     affiliation = coalesce(public.profiles.affiliation, excluded.affiliation),
-    email = coalesce(public.profiles.email, excluded.email);
+    email = coalesce(public.profiles.email, excluded.email),
+    country = coalesce(public.profiles.country, excluded.country);
   insert into public.researcher_profiles (
     user_id, professional_designation, phone, city, institution, profile_status,
     academic_qualifications, experience_categories, previous_projects,
