@@ -57,7 +57,7 @@ export function ResearcherSignupForm() {
     if(target===1 && (!fullName.trim()||!email.includes('@'))) return 'Enter your full name and a valid email address.';
     if(target===2 && (!fullName.trim()||!email.includes('@')||!phone.trim()||!country.trim()||!city.trim()||!designation.trim()||!institution.trim())) return 'Complete all required personal and professional details.';
     if(target===3 && (!degree.trim()||!discipline.trim()||!graduationYear.trim())) return 'Complete your primary academic qualification.';
-    if(target===4 && (!interestsSelected.length||!statement.trim()||!availability)) return 'Select at least one research interest and complete your research statement and availability.';
+    if(target===4 && (!interestsSelected.length||statement.trim().length<20||!availability)) return 'Select at least one research interest and complete your research statement and availability.';
     return '';
   };
   const next=()=>{const message=validateStep(step);if(message){setError(message);return;}setError('');setStep(s=>Math.min(5,s+1));window.scrollTo({top:0,behavior:'smooth'});};
