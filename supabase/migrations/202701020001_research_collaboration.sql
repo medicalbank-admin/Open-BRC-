@@ -333,3 +333,37 @@ with check (actor_id=auth.uid() and exists(
   select 1 from public.research_enrollments e
   where e.id=enrollment_id and e.project_id=research_project_events.project_id and e.user_id=auth.uid()
 ));
+
+-- Existing author accounts receive a profile shell and must complete the researcher profile before enrollment.
+insert into public.researcher_profiles(user_id,institution,profile_status)
+select p.id,coalesce(p.affiliation,''),'needs_update'
+from public.profiles p
+on conflict(user_id) do nothing;
+
+-- A researcher may activate their own profile only after supplying the required profile fields.
+create or replace function public.protect_researcher_profile_status()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.profile_status is distinct from old.profile_status then
+    if public.has_role(array['admin','editor']) or coalesce(auth.jwt()->>'role','')='service_role' then
+      return new;
+    end if;
+    if new.profile_status <> 'active'
+       or nullif(trim(new.professional_designation),'') is null
+       or nullif(trim(new.phone),'') is null
+       or nullif(trim(new.city),'') is null
+       or nullif(trim(new.institution),'') is null
+       or jsonb_array_length(coalesce(new.academic_qualifications,'[]'::jsonb))=0
+       or cardinality(coalesce(new.research_interests,'{}'))=0
+       or length(trim(coalesce(new.research_statement,''))) < 20
+       or nullif(trim(new.weekly_availability),'') is null then
+      raise exception 'Complete the required researcher profile fields before activating the profile';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists protect_researcher_profile_status_before_update on public.researcher_profiles;
+create trigger protect_researcher_profile_status_before_update
+before update on public.researcher_profiles
+for each row execute function public.protect_researcher_profile_status();
