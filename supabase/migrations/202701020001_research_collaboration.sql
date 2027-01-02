@@ -189,6 +189,8 @@ declare
   new_id uuid;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if length(trim(coalesce(p_application_note,''))) < 20 then raise exception 'Provide a brief explanation of your interest in this responsibility'; end if;
+  if nullif(trim(coalesce(p_availability,'')),'') is null then raise exception 'Select your weekly availability for this project'; end if;
   if not exists(select 1 from public.researcher_profiles rp where rp.user_id=auth.uid() and rp.profile_status='active') then
     raise exception 'Complete your researcher profile before enrolling';
   end if;
