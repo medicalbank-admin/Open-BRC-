@@ -8,8 +8,8 @@ export default function EmailConfirmedPage() {
       <div className="mb-6 flex justify-center"><Image src="/IMG_7220.jpeg" alt="Open BioMedical Research Circle official logo" width={260} height={126} priority className="h-[92px] w-[220px] rounded-2xl bg-white object-contain p-2 shadow-sm" /></div>
       <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#a47b3f]">OPEN BIOMEDICAL RESEARCH CIRCLE</p>
       <h1 className="mt-3 text-2xl md:text-3xl font-bold text-[#1A1A1A]">Email successfully verified</h1>
-      <p className="mx-auto mt-4 max-w-[460px] text-sm leading-7 text-[#555]">Your email address has been confirmed and your OBRC author account is ready. You can now access your author workspace and manage your research submissions.</p>
-      <Link href="/account" className="obrc-btn obrc-btn-primary mt-7 inline-flex">Continue to author workspace</Link>
+      <p className="mx-auto mt-4 max-w-[460px] text-sm leading-7 text-[#555]">Your email address has been confirmed and your OBRC researcher account is ready. Complete your academic profile and upload your current CV before enrolling in research projects.</p>
+      <Link href="/research/profile" className="obrc-btn obrc-btn-primary mt-7 inline-flex">Complete researcher profile</Link>
       <p className="mt-5 text-xs text-[#777]">Welcome to the OBRC research community.</p>
     </section>
   </main>;

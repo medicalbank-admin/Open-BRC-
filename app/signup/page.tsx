@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import { SignupForm } from '@/components/AuthForms';
+import { ResearcherSignupForm } from '@/components/ResearcherSignupForm';
 
 export const metadata: Metadata = {
-  title: 'Author registration — OBRC',
-  description:
-    'Create an author account to submit research manuscripts for repository deposit or register protocols.',
+  title: 'Researcher registration — OBRC',
+  description: 'Create an OBRC researcher account and academic profile for biomedical research collaboration.',
 };
 
 export default function SignupPage() {
-  return <SignupForm />;
+  return <ResearcherSignupForm />;
 }

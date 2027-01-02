@@ -30,7 +30,7 @@ export default function ConfirmEmailPage() {
       <div className="mb-6 flex justify-center"><Image src="/IMG_7220.jpeg" alt="Open BioMedical Research Circle official logo" width={260} height={126} priority className="h-[92px] w-[220px] rounded-2xl bg-white object-contain p-2 shadow-sm" /></div>
       <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#a47b3f]">OPEN BIOMEDICAL RESEARCH CIRCLE</p>
       <h1 className="mt-3 text-2xl md:text-3xl font-bold text-[#1A1A1A]">Verify your email address</h1>
-      <p className="mx-auto mt-4 max-w-[480px] text-sm leading-7 text-[#555]">Your author registration has been received. We have sent an email confirmation link to:</p>
+      <p className="mx-auto mt-4 max-w-[480px] text-sm leading-7 text-[#555]">Your researcher registration has been received. We have sent an email confirmation link to:</p>
       {email && <p className="mt-2 break-all font-semibold text-[#1A1A1A]">{email}</p>}
       <div className="my-6 border-y border-[#E3E6E9] py-5 text-left text-sm leading-7 text-[#555]"><p className="font-semibold text-[#1A1A1A]">Next steps</p><ol className="mt-2 list-decimal space-y-1 pl-5"><li>Open your email inbox.</li><li>Find the message from OBRC and select the confirmation link.</li><li>You will be redirected back to OBRC once your email is verified.</li></ol><p className="mt-3 text-xs">If the message is missing, check your spam or junk folder.</p></div>
       {notice && <p role="status" className="mb-3 border border-green-300 bg-green-50 p-3 text-sm text-green-800">{notice}</p>}

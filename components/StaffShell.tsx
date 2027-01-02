@@ -43,6 +43,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
   }
 
   const navItems = [
+    { href: '/staff/research-projects', label: 'Research Projects', active: pathname === '/staff/research-projects' },
     { href: '/staff/learning', label: 'Learning Circle', active: pathname === '/staff/learning' },
     {
       href: '/staff/console',
