@@ -283,7 +283,7 @@ with check (actor_id=auth.uid() and public.has_role(array['admin','editor']));
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('research-collaboration','research-collaboration',false,52428800,
-array['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/csv','image/jpeg','image/png'])
+array['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/csv','image/jpeg','image/png'])
 on conflict(id) do update set public=false,file_size_limit=52428800,allowed_mime_types=excluded.allowed_mime_types;
 
 drop policy if exists research_files_authenticated_read on storage.objects;
@@ -348,12 +348,14 @@ on conflict(user_id) do nothing;
 create or replace function public.protect_researcher_profile_status()
 returns trigger language plpgsql set search_path = public as $$
 begin
-  if new.profile_status is distinct from old.profile_status then
-    if public.has_role(array['admin','editor']) or coalesce(auth.jwt()->>'role','')='service_role' then
-      return new;
-    end if;
-    if new.profile_status <> 'active'
-       or nullif(trim(new.professional_designation),'') is null
+  if public.has_role(array['admin','editor']) or coalesce(auth.jwt()->>'role','')='service_role' then
+    return new;
+  end if;
+  if new.profile_status is distinct from old.profile_status and new.profile_status <> 'active' then
+    raise exception 'Only OBRC administrators may restrict or deactivate a researcher profile';
+  end if;
+  if new.profile_status = 'active' and (
+       nullif(trim(new.professional_designation),'') is null
        or nullif(trim(new.phone),'') is null
        or nullif(trim(new.city),'') is null
        or nullif(trim(new.institution),'') is null
@@ -361,9 +363,9 @@ begin
        or cardinality(coalesce(new.research_interests,'{}'))=0
        or length(trim(coalesce(new.research_statement,''))) < 20
        or nullif(trim(new.weekly_availability),'') is null
-       or new.cv_path is null then
-      raise exception 'Complete the required researcher profile fields before activating the profile';
-    end if;
+       or new.cv_path is null
+  ) then
+    raise exception 'Complete the required researcher profile fields and upload a CV before activating the profile';
   end if;
   return new;
 end;
