@@ -64,11 +64,11 @@ export async function GET(request: Request) {
 
   if (mode === 'admin') {
     if (!isStaff(profile)) return fail('Staff access required.', 403);
-    const [{ data: projects, error: projectError }, { data: enrollments, error: enrollmentError }] = await Promise.all([
+    const [{ data: projects, error: projectError }, { data: enrollments, error: enrollmentError }, { data: deliverables, error: deliverableError }] = await Promise.all([
       supabase.from('research_projects').select('*,research_project_roles(*)').order('created_at', { ascending: false }),
       supabase.from('research_enrollments').select('*').order('created_at', { ascending: false })
     ]);
-    if (projectError || enrollmentError) return fail(projectError?.message || enrollmentError?.message || 'Unable to load research workspace.', 400);
+    if (projectError || enrollmentError || deliverableError) return fail(projectError?.message || enrollmentError?.message || deliverableError?.message || 'Unable to load research workspace.', 400);
     const userIds = [...new Set((enrollments || []).map((e: any) => e.user_id))];
     const [{ data: profiles }, { data: researcherProfiles }] = await Promise.all([
       userIds.length ? supabase.from('profiles').select('id,full_name,email,affiliation,country').in('id', userIds) : Promise.resolve({ data: [] as any[] }),
