@@ -59,10 +59,10 @@ export function ResearcherSignupForm() {
     if(target===4 && (!interestsSelected.length||!statement.trim()||!availability)) return 'Select at least one research interest and complete your research statement and availability.';
     return '';
   };
-  const next=()=>{const message=validateStep(step+1);if(message){setError(message);return;}setError('');setStep(s=>Math.min(5,s+1));window.scrollTo({top:0,behavior:'smooth'});};
+  const next=()=>{const message=validateStep(step);if(message){setError(message);return;}setError('');setStep(s=>Math.min(5,s+1));window.scrollTo({top:0,behavior:'smooth'});};
   const submit=async(e:React.FormEvent)=>{
     e.preventDefault();setError('');
-    const requiredError=validateStep(5);if(requiredError){setError(requiredError);setStep(4);return;}
+    const requiredError=validateStep(4);if(requiredError){setError(requiredError);setStep(4);return;}
     if(password.length<8||checks.some(v=>!v)){setError('Use a password with at least 8 characters, uppercase and lowercase letters, a number and a special character.');setStep(5);return;}
     if(password!==confirm){setError('Passwords do not match.');return;}
     if(!accepted){setError('Please accept the required OBRC policies and declarations.');return;}
