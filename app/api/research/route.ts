@@ -50,6 +50,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ url: signed.signedUrl });
   }
 
+  if (mode === 'notifications') {
+    const { data, error } = await supabase.from('notifications').select('id,title,message,link,read_at,created_at')
+      .eq('recipient_id', user!.id).order('created_at', { ascending: false }).limit(10);
+    if (error) return fail(error.message, 400);
+    return NextResponse.json({ notifications: data || [] });
+  }
+
   if (mode === 'projects') {
     const { data: projects, error } = await supabase.from('research_projects')
       .select('id,project_code,slug,title,discipline,project_type,summary,background,objectives,methodology,eligibility,required_skills,software_required,deliverables,publication_plan,authorship_policy,supervisor_name,supervisor_affiliation,starts_at,target_completion,enrollment_opens_at,enrollment_closes_at,status,research_project_roles(id,role_title,description,responsibilities,eligibility,required_skills,capacity,is_open,display_order)')
@@ -135,6 +142,14 @@ export async function POST(request: Request) {
   const action = String(body.action || '');
 
   const staffOnly = () => isStaff(profile) ? null : fail('Staff access required.', 403);
+
+  if (action === 'mark_notification_read') {
+    const { data, error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() })
+      .eq('id', body.notification_id).eq('recipient_id', user!.id).select('id').maybeSingle();
+    if (error) return fail(error.message, 400);
+    if (!data) return fail('Notification not found.', 404);
+    return NextResponse.json({ success: true });
+  }
 
   if (action === 'update_profile') {
     const update = {
