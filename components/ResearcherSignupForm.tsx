@@ -83,7 +83,7 @@ export function ResearcherSignupForm() {
       const normalized=email.trim().toLowerCase();
       const {data,error:authError}=await createClient().auth.signUp({email:normalized,password,options:{data:metadata,emailRedirectTo:window.location.origin+'/auth/callback?next=/auth/confirmed'}});
       if(authError)throw authError;
-      if(data.session){router.replace('/account?tab=research');router.refresh();}
+      if(data.session){router.replace('/research/profile');router.refresh();}
       else router.replace('/auth/confirm?email='+encodeURIComponent(normalized));
     }catch(err){setError(err instanceof Error?err.message:'Unable to complete registration.');}
     finally{setBusy(false);}
