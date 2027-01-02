@@ -52,7 +52,7 @@ begin
     affiliation = coalesce(public.profiles.affiliation, excluded.affiliation),
     email = coalesce(public.profiles.email, excluded.email);
   insert into public.researcher_profiles (
-    user_id, professional_designation, phone, city, institution,
+    user_id, professional_designation, phone, city, institution, profile_status,
     academic_qualifications, experience_categories, previous_projects,
     methodologies, software_skills, research_interests, research_statement,
     weekly_availability, preferred_responsibilities, orcid, google_scholar_url
@@ -62,6 +62,7 @@ begin
     coalesce(new.raw_user_meta_data->>'phone',''),
     coalesce(new.raw_user_meta_data->>'city',''),
     coalesce(new.raw_user_meta_data->>'institution',''),
+    'needs_update',
     coalesce(new.raw_user_meta_data->'academic_qualifications','[]'::jsonb),
     coalesce(array(select jsonb_array_elements_text(new.raw_user_meta_data->'experience_categories')),'{}'),
     coalesce(new.raw_user_meta_data->'previous_projects','[]'::jsonb),
@@ -356,7 +357,8 @@ begin
        or jsonb_array_length(coalesce(new.academic_qualifications,'[]'::jsonb))=0
        or cardinality(coalesce(new.research_interests,'{}'))=0
        or length(trim(coalesce(new.research_statement,''))) < 20
-       or nullif(trim(new.weekly_availability),'') is null then
+       or nullif(trim(new.weekly_availability),'') is null
+       or new.cv_path is null then
       raise exception 'Complete the required researcher profile fields before activating the profile';
     end if;
   end if;
@@ -367,3 +369,21 @@ drop trigger if exists protect_researcher_profile_status_before_update on public
 create trigger protect_researcher_profile_status_before_update
 before update on public.researcher_profiles
 for each row execute function public.protect_researcher_profile_status();
+
+-- Verify uploaded CV objects before a researcher can activate their profile.
+create or replace function public.validate_researcher_cv_path()
+returns trigger language plpgsql security definer set search_path = public, storage as $$
+begin
+  if new.cv_path is not null and (
+    split_part(new.cv_path,'/',1) <> new.user_id::text
+    or not exists(select 1 from storage.objects o where o.bucket_id='research-collaboration' and o.name=new.cv_path)
+  ) then
+    raise exception 'The uploaded CV could not be verified in private storage';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists validate_researcher_cv_path_before_write on public.researcher_profiles;
+create trigger validate_researcher_cv_path_before_write
+before insert or update of cv_path on public.researcher_profiles
+for each row execute function public.validate_researcher_cv_path();
