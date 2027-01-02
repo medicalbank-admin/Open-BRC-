@@ -451,3 +451,6 @@ end;
 $$;
 revoke all on function public.request_research_completion(uuid,text) from public;
 grant execute on function public.request_research_completion(uuid,text) to authenticated;
+
+-- Researcher profiles are provisioned only by the auth trigger/backfill; candidates cannot create an unverified profile row.
+drop policy if exists researcher_profiles_self_insert on public.researcher_profiles;
