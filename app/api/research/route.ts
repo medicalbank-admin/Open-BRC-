@@ -194,11 +194,18 @@ export async function POST(request: Request) {
   }
 
   if (action === 'finish_work') {
+    const { data: assignment } = await supabase.from('research_enrollments').select('id,project_id,status').eq('id', body.enrollment_id).eq('user_id', user!.id).maybeSingle();
+    if (!assignment || !['approved','active','revision_required'].includes(assignment.status)) return fail('Your assignment must be active before requesting completion.', 409);
+    const { data: project } = await supabase.from('research_projects').select('deliverables').eq('id', assignment.project_id).maybeSingle();
+    if (Array.isArray(project?.deliverables) && project.deliverables.length > 0) {
+      const { count } = await supabase.from('research_deliverables').select('id', { count: 'exact', head: true }).eq('enrollment_id', assignment.id);
+      if (!count) return fail('Upload at least one required work product before requesting completion.', 409);
+    }
     const { data, error } = await supabase.from('research_enrollments').update({ status: 'submitted_for_review', updated_at: new Date().toISOString() })
-      .eq('id', body.enrollment_id).eq('user_id', user!.id).in('status', ['approved','active','revision_required']).select('id').maybeSingle();
+      .eq('id', assignment.id).eq('user_id', user!.id).in('status', ['approved','active','revision_required']).select('id,project_id').maybeSingle();
     if (error) return fail(error.message, 400);
-    if (!data) return fail('Your assignment must be active before requesting completion.', 409);
-    await supabase.from('research_project_events').insert({ project_id: body.project_id, enrollment_id: data.id, actor_id: user!.id, event_type: 'candidate_requested_completion', details: { note: String(body.note || '') } });
+    if (!data) return fail('Your assignment could not be submitted for review.', 409);
+    await supabase.from('research_project_events').insert({ project_id: data.project_id, enrollment_id: data.id, actor_id: user!.id, event_type: 'candidate_requested_completion', details: { note: String(body.note || '') } });
     return NextResponse.json({ success: true });
   }
 
