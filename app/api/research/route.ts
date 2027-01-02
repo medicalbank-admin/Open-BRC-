@@ -30,6 +30,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ researcher, base_profile: baseProfile });
   }
 
+  if (mode === 'cv-download') {
+    if (!isStaff(profile)) return fail('Staff access required.', 403);
+    const userId = url.searchParams.get('user_id');
+    const { data: researcher } = await supabase.from('researcher_profiles').select('cv_path').eq('user_id', userId).maybeSingle();
+    if (!researcher?.cv_path) return fail('No CV has been uploaded for this researcher.', 404);
+    const { data: signed, error } = await supabase.storage.from(BUCKET).createSignedUrl(researcher.cv_path, 300);
+    if (error || !signed?.signedUrl) return fail(error?.message || 'Unable to create CV link.', 400);
+    return NextResponse.json({ url: signed.signedUrl });
+  }
+
   if (mode === 'deliverable-download') {
     if (!isStaff(profile)) return fail('Staff access required.', 403);
     const id = url.searchParams.get('id');
@@ -146,6 +156,21 @@ export async function POST(request: Request) {
     if (error) return fail(error.message, 400);
     await supabase.from('profiles').update({ affiliation: update.institution, country: String(body.country || '') }).eq('id', user!.id);
     return NextResponse.json({ researcher: data });
+  }
+
+  if (action === 'upload_cv') {
+    if (!form) return fail('A CV file is required.');
+    const file = form.get('file');
+    if (!(file instanceof File)) return fail('Select a CV file.');
+    if (file.size > 10 * 1024 * 1024) return fail('CV files must be 10 MB or smaller.');
+    const allowed = ['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    if (!allowed.includes(file.type)) return fail('Upload your CV as PDF, DOC or DOCX.');
+    const path = user!.id + '/profile/cv-' + Date.now() + '-' + safeName(file.name);
+    const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});
+    if (uploadError) return fail(uploadError.message,400);
+    const { error } = await supabase.from('researcher_profiles').update({cv_path:path,updated_at:new Date().toISOString()}).eq('user_id',user!.id);
+    if (error) { await supabase.storage.from(BUCKET).remove([path]); return fail(error.message,400); }
+    return NextResponse.json({ success:true });
   }
 
   if (action === 'enroll') {
