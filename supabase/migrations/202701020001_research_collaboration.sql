@@ -24,7 +24,8 @@ create table if not exists public.researcher_profiles (
   profile_status text not null default 'active' check (profile_status in ('active','needs_update','restricted')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
-);
+ );
+alter table public.researcher_profiles add column if not exists publications jsonb not null default '[]'::jsonb;
 alter table public.researcher_profiles enable row level security;
 drop policy if exists researcher_profiles_self_read on public.researcher_profiles;
 create policy researcher_profiles_self_read on public.researcher_profiles for select to authenticated
