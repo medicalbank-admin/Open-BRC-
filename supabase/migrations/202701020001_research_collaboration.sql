@@ -393,7 +393,8 @@ returns trigger language plpgsql security definer set search_path = public, stor
 begin
   if new.cv_path is not null and (
     split_part(new.cv_path,'/',1) <> new.user_id::text
-    or not exists(select 1 from storage.objects o where o.bucket_id='research-collaboration' and o.name=new.cv_path)
+    or split_part(new.cv_path,'/',2) <> 'profile'
+    or not exists(select 1 from storage.objects o where o.bucket_id='research-collaboration' and o.name=new.cv_path and coalesce(o.metadata->>'mimetype','') in ('application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'))
   ) then
     raise exception 'The uploaded CV could not be verified in private storage';
   end if;
