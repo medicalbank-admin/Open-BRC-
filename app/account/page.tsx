@@ -119,6 +119,7 @@ function AccountContent() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/research" className="obrc-btn obrc-btn-primary">Research Collaboration</Link>
           <Link href="/submit-manuscript" className="obrc-btn obrc-btn-primary">
             Submit Manuscript
           </Link>
