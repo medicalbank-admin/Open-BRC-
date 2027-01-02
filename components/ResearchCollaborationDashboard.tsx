@@ -15,7 +15,7 @@ function Status({value}:{value:string}) {
   return <span className={'text-[11px] font-semibold uppercase tracking-wide '+color}>{label}</span>;
 }
 export function ResearchCollaborationDashboard() {
-  const [tab,setTab]=useState<'projects'|'mine'|'certificates'>('projects');
+  const [tab,setTab]=useState<'projects'|'mine'|'certificates'>(()=>{if(typeof window==='undefined')return 'projects';const requested=new URLSearchParams(window.location.search).get('tab');return requested==='certificates'||requested==='mine'?requested:'projects';});
   const [projects,setProjects]=useState<Project[]>([]);const [researcherProfile,setResearcherProfile]=useState<any>(null);
   const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
   const [deliverables,setDeliverables]=useState<any[]>([]);
