@@ -4,7 +4,7 @@ import { StaffResearchProjects } from '@/components/StaffResearchProjects';
 
 export const metadata: Metadata = {
   title: 'Research Projects — OBRC Staff',
-  robots: { index: false, follow: false, nocache: true },
+  robots: { index: false, follow: false },
 };
 
 export default function StaffResearchProjectsPage() {
